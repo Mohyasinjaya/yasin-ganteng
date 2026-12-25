@@ -25,11 +25,45 @@
 
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
-    const TILE = 32, COLS = 30, ROWS = 24;
+    const TILE = 32, COLS = 50, ROWS = 45;
     const worldW = COLS * TILE, worldH = ROWS * TILE;
     const cam = { x: 0, y: 0 };
-    const player = { x: 240, y: 240, speed: 150 };
+    const player = { x: 420, y: 420, speed: 170 };
     let target = null;
+    let pulse = null;
+
+    // 0 = rumput, 1 = jalan tanah, 2 = ladang, 3 = air
+    function getTile(c, r) {
+      if (r >= 38) return 3;
+      if (r === 22 || c === 24) return 1;
+      if (c >= 8 && c <= 18 && r >= 10 && r <= 18) return 2;
+      if (c >= 30 && c <= 40 && r >= 26 && r <= 34) return 2;
+      return 0;
+    }
+
+    function drawTile(c, r, t) {
+      const x = c * TILE, y = r * TILE;
+      const type = getTile(c, r);
+      if (type === 0) {
+        ctx.fillStyle = (c + r) % 2 === 0 ? "#477a40" : "#40703a";
+      } else if (type === 1) {
+        ctx.fillStyle = "#c8a97e";
+      } else if (type === 2) {
+        ctx.fillStyle = "#7c532d";
+      } else {
+        const wave = Math.sin(t * 2.5 + c * 0.5 + r * 0.3) * 8;
+        ctx.fillStyle = `rgb(38, ${118 + wave}, 178)`;
+      }
+      ctx.fillRect(x, y, TILE, TILE);
+
+      if (type === 2) {
+        ctx.fillStyle = "#5c3b1e";
+        ctx.fillRect(x + 4, y + 10, TILE - 8, 4);
+        ctx.fillRect(x + 4, y + 22, TILE - 8, 4);
+      }
+      ctx.strokeStyle = "rgba(255,255,255,.07)";
+      ctx.strokeRect(x, y, TILE, TILE);
+    }
 
     function resize() {
       const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -42,7 +76,10 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       const r = canvas.getBoundingClientRect();
-      target = { x: e.clientX - r.left + cam.x, y: e.clientY - r.top + cam.y };
+      const wx = Math.max(16, Math.min(worldW - 16, e.clientX - r.left + cam.x));
+      const wy = Math.max(16, Math.min(worldH - 16, e.clientY - r.top + cam.y));
+      target = { x: wx, y: wy };
+      pulse = { x: wx, y: wy, t: performance.now() };
     });
 
     let last = performance.now();
@@ -52,8 +89,12 @@
 
       if (target) {
         const dx = target.x - player.x, dy = target.y - player.y, d = Math.hypot(dx, dy);
-        if (d > 6) { player.x += (dx / d) * player.speed * dt; player.y += (dy / d) * player.speed * dt; }
-        else target = null;
+        if (d > 6) {
+          player.x += (dx / d) * player.speed * dt;
+          player.y += (dy / d) * player.speed * dt;
+        } else {
+          target = null;
+        }
       }
 
       const maxX = Math.max(0, worldW - innerWidth);
@@ -63,16 +104,40 @@
       cam.x += (goalX - cam.x) * Math.min(1, dt * 8);
       cam.y += (goalY - cam.y) * Math.min(1, dt * 8);
 
-      ctx.fillStyle = "#3f6f3b";
+      const startC = Math.max(0, Math.floor(cam.x / TILE));
+      const endC = Math.min(COLS - 1, Math.ceil((cam.x + innerWidth) / TILE));
+      const startR = Math.max(0, Math.floor(cam.y / TILE));
+      const endR = Math.min(ROWS - 1, Math.ceil((cam.y + innerHeight) / TILE));
+
+      ctx.fillStyle = "#1f3b24";
       ctx.fillRect(0, 0, innerWidth, innerHeight);
 
       ctx.save();
       ctx.translate(-cam.x, -cam.y);
-      ctx.strokeStyle = "rgba(255,255,255,.12)";
-      for (let x = 0; x <= worldW; x += TILE) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, worldH); ctx.stroke(); }
-      for (let y = 0; y <= worldH; y += TILE) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(worldW, y); ctx.stroke(); }
+      const sec = now / 1000;
+      for (let r = startR; r <= endR; r++) {
+        for (let c = startC; c <= endC; c++) {
+          drawTile(c, r, sec);
+        }
+      }
+
+      if (pulse) {
+        const age = (now - pulse.t) / 500;
+        if (age < 1) {
+          ctx.strokeStyle = `rgba(255,255,255,${1 - age})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pulse.x, pulse.y, 8 + age * 18, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          pulse = null;
+        }
+      }
+
       ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2;
       ctx.strokeRect(0, 0, worldW, worldH);
+
       ctx.fillStyle = "#fde047";
       ctx.beginPath();
       ctx.arc(player.x, player.y, 12, 0, Math.PI * 2);
