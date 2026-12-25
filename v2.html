@@ -1,425 +1,172 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Desaku Island — 2D Farming RPG & Crypto</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Desaku V2 — Karakter & Warga</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
-
-    :root {
-      --cream: #fdf3dc;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100dvh;
-      overflow: hidden;
-      background: #1a2e22;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: var(--cream);
-      touch-action: none;
-    }
-
-    #game-canvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      touch-action: none;
-    }
-
-    .wood-panel {
-      background: linear-gradient(180deg, rgba(84, 50, 28, 0.94) 0%, rgba(44, 25, 14, 0.96) 100%);
-      border: 2px solid #c78d52;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 185, 0.25);
-    }
-
-    .game-btn {
-      border: 2px solid rgba(255, 224, 168, 0.45);
-      box-shadow: 0 4px 0 rgba(25, 14, 7, 0.8), 0 8px 16px rgba(0, 0, 0, 0.35);
-      transition: transform 0.08s ease, filter 0.12s ease;
-      touch-action: none;
-    }
-
-    .game-btn:active, .game-btn.pressed {
-      transform: translateY(3px);
-      box-shadow: 0 1px 0 rgba(25, 14, 7, 0.8), 0 3px 8px rgba(0, 0, 0, 0.35);
-      filter: brightness(1.08);
-    }
-
-    /* Virtual Analog Joystick */
-    #joystick-zone {
-      position: fixed;
-      left: max(14px, env(safe-area-inset-left));
-      bottom: max(14px, env(safe-area-inset-bottom));
-      width: 132px;
-      height: 132px;
-      z-index: 25;
-      touch-action: none;
-    }
-
-    #joystick-base {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 35% 30%, rgba(255, 234, 190, 0.24), rgba(32, 20, 12, 0.72));
-      border: 2px solid rgba(245, 195, 120, 0.5);
-      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.35);
-    }
-
-    #joystick-knob {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      width: 54px;
-      height: 54px;
-      margin-left: -27px;
-      margin-top: -27px;
-      border-radius: 9999px;
-      background: radial-gradient(circle at 35% 30%, #ffd98e, #b87333 75%, #6e3d18);
-      border: 2px solid #fff0cc;
-      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5);
-      transform: translate(0px, 0px);
-    }
-
-    .custom-scroll::-webkit-scrollbar {
-      width: 6px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
-      background: rgba(219, 168, 108, 0.5);
-      border-radius: 9999px;
-    }
+    html, body { margin:0; height:100%; overflow:hidden; background:#4b7a42; touch-action:none; }
+    canvas { display:block; width:100%; height:100%; }
   </style>
 </head>
 <body>
-  <!-- Full-Screen 2D Farming RPG Canvas -->
-  <canvas id="game-canvas"></canvas>
-
-  <!-- Compact Top HUD -->
-  <header class="fixed top-0 inset-x-0 z-20 pointer-events-none p-2 sm:p-3 flex items-start justify-between gap-2">
-    <div class="pointer-events-auto wood-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-2 sm:gap-3 text-xs">
-      <div class="flex items-center gap-1.5">
-        <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/25 border border-amber-300/40 font-extrabold text-amber-200" id="hud-level">1</span>
-        <div class="leading-tight">
-          <div class="font-bold text-amber-100 text-[11px] sm:text-xs">Desaku</div>
-          <div class="w-14 sm:w-20 h-1.5 bg-black/50 rounded-full overflow-hidden">
-            <div id="hud-xp-bar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="hidden sm:flex items-center gap-2 border-l border-amber-200/20 pl-2.5">
-        <div>
-          <div class="text-[10px] text-rose-200/80 leading-none">HP</div>
-          <div class="w-14 h-1.5 bg-black/50 rounded-full overflow-hidden mt-0.5">
-            <div id="hud-hp-bar" class="h-full bg-rose-500 transition-all duration-200" style="width: 100%"></div>
-          </div>
-        </div>
-        <div>
-          <div class="text-[10px] text-sky-200/80 leading-none">STM</div>
-          <div class="w-14 h-1.5 bg-black/50 rounded-full overflow-hidden mt-0.5">
-            <div id="hud-stm-bar" class="h-full bg-sky-400 transition-all duration-200" style="width: 100%"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1 border-l border-amber-200/20 pl-2 font-bold text-amber-300">
-        <span>🪙</span>
-        <span id="hud-gold">120</span>
-      </div>
-    </div>
-
-    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
-      <button id="btn-crypto" class="wood-panel game-btn rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5 text-emerald-300">
-        <span class="w-2 h-2 rounded-full bg-amber-400" id="wallet-dot"></span>
-        <span id="wallet-label">Crypto</span>
-      </button>
-      <button id="btn-save" class="wood-panel game-btn rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-100" title="Simpan Game">💾</button>
-      <button id="btn-audio" class="wood-panel game-btn rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-100" title="Suara">🔊</button>
-    </div>
-  </header>
-
-  <!-- Context Banner -->
-  <div id="context-banner" class="fixed top-[54px] sm:top-[62px] left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-200 opacity-0">
-    <div class="wood-panel rounded-full px-3.5 py-1 text-xs text-amber-100 font-semibold flex items-center gap-1.5 whitespace-nowrap">
-      <span id="context-icon">✨</span>
-      <span id="context-text">Dekati lahan, dermaga, atau warga</span>
-    </div>
-  </div>
-
-  <!-- Virtual Analog Joystick (Bottom Left) -->
-  <div id="joystick-zone" aria-label="Joystick">
-    <div id="joystick-base">
-      <div id="joystick-knob"></div>
-    </div>
-  </div>
-
-  <!-- Touch Action Cluster (Bottom Right) -->
-  <div class="fixed right-[14px] bottom-[14px] z-20 flex flex-col items-end gap-2" style="padding-bottom: env(safe-area-inset-bottom); padding-right: env(safe-area-inset-right);">
-    <div class="flex items-center gap-2">
-      <button id="btn-seed" class="game-btn rounded-2xl px-3 py-2 bg-amber-700 text-amber-100 text-xs font-extrabold flex items-center gap-1.5">
-        <span id="seed-icon">🎃</span>
-        <span id="seed-name">Labu</span>
-      </button>
-      <button id="btn-water" class="game-btn rounded-2xl w-12 h-12 bg-sky-600 text-white text-lg font-extrabold flex items-center justify-center" title="Siram / Pancing">
-        💧
-      </button>
-      <button id="btn-action" class="game-btn rounded-2xl w-16 h-16 bg-emerald-500 text-emerald-950 text-sm font-extrabold flex flex-col items-center justify-center leading-tight">
-        <span class="text-lg">🌾</span>
-        <span>Aksi</span>
-      </button>
-    </div>
-    <div class="flex items-center gap-1.5">
-      <button id="btn-inv" class="game-btn rounded-xl px-3 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold">🎒 Tas</button>
-      <button id="btn-quests" class="game-btn rounded-xl px-3 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold">📜 Warga</button>
-      <button id="btn-zoom" class="game-btn rounded-xl px-2.5 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold" title="Zoom Kamera">🔍</button>
-      <button id="btn-fullscreen" class="game-btn rounded-xl px-2.5 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold">⛶</button>
-    </div>
-  </div>
-
-  <!-- Inventory & Market Modal -->
-  <div id="modal-inv" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3">
-    <div class="wood-panel rounded-3xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-amber-200/20 flex items-center justify-between">
-        <div class="font-extrabold text-amber-200 flex items-center gap-2">🎒 Tas & Lapak Desa</div>
-        <button data-close="modal-inv" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
-      </div>
-      <div class="p-4 overflow-y-auto custom-scroll space-y-4 text-xs">
-        <div>
-          <div class="font-bold text-amber-200 mb-2">Hasil Panen & Tangkapan (Klik Jual)</div>
-          <div id="inv-harvest-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
-        </div>
-        <div>
-          <div class="font-bold text-amber-200 mb-2">Pilih / Beli Benih</div>
-          <div id="inv-seed-shop" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-        </div>
-      </div>
-      <div class="px-4 py-2.5 border-t border-amber-200/20 flex items-center justify-between bg-black/25 text-xs">
-        <span class="text-amber-100/80">Stamina pulih di teras rumah kayu</span>
-        <button id="btn-sell-all" class="game-btn rounded-xl px-3.5 py-1.5 bg-amber-400 text-amber-950 font-extrabold">Jual Semua</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- NPC & Quests Modal -->
-  <div id="modal-quests" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3">
-    <div class="wood-panel rounded-3xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-amber-200/20 flex items-center justify-between">
-        <div class="font-extrabold text-amber-200 flex items-center gap-2">📜 Warga Desa & Quest</div>
-        <button data-close="modal-quests" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
-      </div>
-      <div id="quest-list" class="p-4 overflow-y-auto custom-scroll space-y-2.5 text-xs"></div>
-    </div>
-  </div>
-
-  <!-- NPC Dialogue Modal -->
-  <div id="modal-npc" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3">
-    <div class="wood-panel rounded-3xl w-full max-w-md p-4 space-y-3">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div id="npc-avatar" class="w-11 h-11 rounded-2xl bg-amber-500/25 border border-amber-300/40 flex items-center justify-center text-2xl">🧑‍🌾</div>
-          <div>
-            <div id="npc-name" class="font-extrabold text-amber-200 text-sm">Pak Tani</div>
-            <div id="npc-role" class="text-[11px] text-amber-100/75">Kepala Kebun</div>
-          </div>
-        </div>
-        <button data-close="modal-npc" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
-      </div>
-      <p id="npc-dialogue" class="text-xs sm:text-sm text-amber-50 bg-black/30 rounded-2xl p-3 leading-relaxed"></p>
-      <div id="npc-quest-box" class="hidden bg-emerald-950/60 border border-emerald-400/30 rounded-2xl p-3 text-xs space-y-2">
-        <div class="flex items-center justify-between font-bold text-emerald-200">
-          <span id="npc-quest-title">Quest</span>
-          <span id="npc-quest-reward" class="text-amber-300">+80 Gold</span>
-        </div>
-        <div id="npc-quest-progress" class="text-emerald-100/80">Progress: 0/3</div>
-        <button id="btn-claim-quest" class="game-btn w-full rounded-xl py-2 bg-emerald-400 text-emerald-950 font-extrabold disabled:opacity-40">Klaim Hadiah</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Crypto / Solana Devnet Modal -->
-  <div id="modal-crypto" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-3">
-    <div class="wood-panel rounded-3xl w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden">
-      <div class="px-4 py-3 border-b border-amber-200/20 flex items-center justify-between">
-        <div class="font-extrabold text-emerald-300 flex items-center gap-2">
-          <span>🪙</span>
-          <span>Integrasi Crypto (Solana Devnet)</span>
-        </div>
-        <button data-close="modal-crypto" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
-      </div>
-      <div class="p-4 overflow-y-auto custom-scroll space-y-3 text-xs">
-        <div class="bg-black/35 rounded-2xl p-3 space-y-2 border border-amber-200/15">
-          <div class="flex items-center justify-between">
-            <span class="text-amber-100/80">Status Wallet</span>
-            <span id="crypto-status-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold">Belum Terhubung</span>
-          </div>
-          <div class="flex gap-2">
-            <button id="btn-connect-wallet" class="game-btn flex-1 rounded-xl py-2 bg-emerald-400 text-emerald-950 font-extrabold">Connect Wallet</button>
-            <button id="btn-disconnect-wallet" class="game-btn rounded-xl px-3 py-2 bg-stone-700 text-amber-100 font-bold">Putus</button>
-          </div>
-          <div>
-            <label class="block text-[11px] text-amber-100/75 mb-1">Alamat Wallet (atau isi manual untuk uji coba)</label>
-            <input id="crypto-address-input" type="text" placeholder="Contoh: 7xK9...SolanaDevnetAddress" class="w-full rounded-xl bg-black/45 border border-amber-200/25 px-3 py-2 text-xs text-amber-100 focus:outline-none focus:border-emerald-400" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="bg-black/35 rounded-2xl p-3 border border-amber-200/15">
-            <div class="text-[11px] text-amber-100/70">Saldo Gold In-Game</div>
-            <div id="crypto-gold-balance" class="text-lg font-extrabold text-amber-300 mt-0.5">120 G</div>
-          </div>
-          <div class="bg-black/35 rounded-2xl p-3 border border-emerald-300/20">
-            <div class="text-[11px] text-emerald-200/80">Saldo Token $DSKU</div>
-            <div id="crypto-token-balance" class="text-lg font-extrabold text-emerald-300 mt-0.5">0.00</div>
-          </div>
-        </div>
-
-        <div class="bg-black/35 rounded-2xl p-3 space-y-2.5 border border-amber-200/15">
-          <div class="flex items-center justify-between">
-            <span class="font-bold text-amber-200">Tukar Gold → $DSKU</span>
-            <span class="text-[11px] text-amber-100/70">Kurs: 50 Gold = 1 $DSKU</span>
-          </div>
-          <div class="flex gap-2">
-            <input id="crypto-convert-gold" type="number" min="50" step="50" value="50" class="w-28 rounded-xl bg-black/45 border border-amber-200/25 px-3 py-2 text-xs text-amber-100" />
-            <button id="btn-convert-token" class="game-btn flex-1 rounded-xl py-2 bg-amber-400 text-amber-950 font-extrabold">Claim / Mint $DSKU</button>
-          </div>
-          <div>
-            <label class="block text-[11px] text-amber-100/75 mb-1">Endpoint Backend Signer (Opsional)</label>
-            <input id="crypto-signer-url" type="text" value="http://localhost:8787" class="w-full rounded-xl bg-black/45 border border-amber-200/25 px-3 py-1.5 text-xs text-amber-100" />
-          </div>
-          <p class="text-[11px] text-amber-100/65 leading-relaxed">
-            Jika wallet ekstensi (Phantom/Solflare/Bitget) tidak terdeteksi atau backend signer tidak aktif, game otomatis memakai mode simulasi Devnet yang aman di browser sandbox.
-          </p>
-        </div>
-
-        <div class="bg-black/35 rounded-2xl p-3 border border-amber-200/15">
-          <div class="font-bold text-amber-200 mb-1.5">Riwayat Transaksi</div>
-          <div id="crypto-tx-log" class="space-y-1.5 max-h-32 overflow-y-auto custom-scroll text-[11px] text-amber-100/80">
-            <div class="text-amber-100/50">Belum ada transaksi.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-[156px] left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
-    <div class="wood-panel rounded-full px-4 py-1.5 text-xs font-bold text-amber-100 whitespace-nowrap" id="toast-text">Info</div>
-  </div>
-
+  <canvas id="c"></canvas>
   <script>
-    (() => {
-      'use strict';
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
 
-      // ==========================================
-      // 1. AUDIO (Web Audio API SFX, no external URLs)
-      // ==========================================
-      const audioCtx = (() => {
-        try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          return Ctx ? new Ctx() : null;
-        } catch {
-          return null;
-        }
-      })();
+    const CANDIDATES = {
+      farmer: [
+        "./assets/farmer_sheet.png",
+        "assets/farmer_sheet.png",
+        "./farmer_sheet.png"
+      ],
+      villagers: [
+        "./assets/villagers_sheet.png",
+        "assets/villagers_sheet.png",
+        "./villagers_sheet.png"
+      ]
+    };
 
-      let soundEnabled = true;
+    const status = { farmer: "loading", villagers: "loading", usedFarmer: "-", usedVillagers: "-" };
 
-      function playSfx(type) {
-        if (!soundEnabled || !audioCtx) return;
-        try {
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-
-          const presets = {
-            hoe: { freq: 180, end: 95, dur: 0.09, wave: 'triangle', vol: 0.14 },
-            plant: { freq: 380, end: 520, dur: 0.08, wave: 'sine', vol: 0.12 },
-            water: { freq: 620, end: 320, dur: 0.14, wave: 'sine', vol: 0.1 },
-            harvest: { freq: 520, end: 880, dur: 0.16, wave: 'triangle', vol: 0.14 },
-            fish: { freq: 740, end: 1040, dur: 0.2, wave: 'sine', vol: 0.13 },
-            coin: { freq: 980, end: 1320, dur: 0.14, wave: 'square', vol: 0.08 },
-            error: { freq: 160, end: 110, dur: 0.15, wave: 'sawtooth', vol: 0.08 }
+    function loadFirstAvailable(list, key) {
+      return new Promise((resolve) => {
+        let i = 0;
+        const tryNext = () => {
+          if (i >= list.length) {
+            status[key] = "GAGAL";
+            resolve(null);
+            return;
+          }
+          const src = list[i++] + "?v=" + Date.now();
+          const img = new Image();
+          img.onload = () => {
+            status[key] = `OK (${img.naturalWidth}x${img.naturalHeight})`;
+            if (key === "farmer") status.usedFarmer = src.split("?")[0];
+            if (key === "villagers") status.usedVillagers = src.split("?")[0];
+            resolve(img);
           };
-          const p = presets[type] || presets.plant;
-          osc.type = p.wave;
-          osc.frequency.setValueAtTime(p.freq, now);
-          osc.frequency.exponentialRampToValueAtTime(Math.max(40, p.end), now + p.dur);
-          gain.gain.setValueAtTime(p.vol, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
-          osc.start(now);
-          osc.stop(now + p.dur);
-        } catch {
-          // Ignore restricted audio errors
+          img.onerror = tryNext;
+          img.src = src;
+        };
+        tryNext();
+      });
+    }
+
+    (async () => {
+      const [farmerSheet, villagersSheet] = await Promise.all([
+        loadFirstAvailable(CANDIDATES.farmer, "farmer"),
+        loadFirstAvailable(CANDIDATES.villagers, "villagers")
+      ]);
+
+      const player = { x: 190, y: 360, dir: 0, moving: false, speed: 150 };
+      const npcs = [
+        { name: "Pak Tua", row: 0, x: 130, y: 250 },
+        { name: "Bu Tani", row: 2, x: 280, y: 300 },
+        { name: "Nelayan", row: 4, x: 210, y: 460 }
+      ];
+
+      let target = null;
+      canvas.addEventListener("pointerdown", (e) => {
+        target = { x: e.clientX, y: e.clientY };
+      });
+
+      function resize() {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr;
+        canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      addEventListener("resize", resize);
+
+      function drawShadow(x, y, rx = 14, ry = 6) {
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(x, y + 4, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawFarmer(t) {
+        drawShadow(player.x, player.y);
+        if (farmerSheet) {
+          const cols = 4, rows = 4;
+          const fw = farmerSheet.naturalWidth / cols;
+          const fh = farmerSheet.naturalHeight / rows;
+          const col = player.moving ? Math.floor(t * 8) % cols : 0;
+          const dw = 64, dh = 64;
+          ctx.drawImage(farmerSheet, col * fw, player.dir * fh, fw, fh, player.x - dw / 2, player.y - dh + 8, dw, dh);
         }
       }
 
-      // ==========================================
-      // 2. GAME DATA & CONSTANTS
-      // ==========================================
-      const TILE = {
-        WATER: 0,
-        SAND: 1,
-        GRASS: 2,
-        PATH: 3,
-        SOIL: 4,
-        PIER: 5,
-        BUILDING: 6,
-        TREE: 7,
-        CANAL: 8
-      };
+      function drawNpc(npc, t) {
+        drawShadow(npc.x, npc.y, 13, 5.5);
+        if (villagersSheet) {
+          const cols = 6, rows = 6;
+          const fw = villagersSheet.naturalWidth / cols;
+          const fh = villagersSheet.naturalHeight / rows;
+          const col = Math.floor(t * 2) % 3;
+          const dw = 68, dh = 68;
+          ctx.drawImage(villagersSheet, col * fw, npc.row * fh, fw, fh, npc.x - dw / 2, npc.y - dh + 8, dw, dh);
+        }
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(0,0,0,0.68)";
+        ctx.fillRect(npc.x - 30, npc.y - 72, 60, 16);
+        ctx.fillStyle = "#fff";
+        ctx.fillText(npc.name, npc.x, npc.y - 60);
+      }
 
-      const CROPS = {
-        pumpkin: { name: 'Labu', icon: '🎃', seedCost: 15, sellPrice: 42, growSec: 15, color: '#ea7c1b', xp: 18 },
-        corn: { name: 'Jagung', icon: '🌽', seedCost: 10, sellPrice: 28, growSec: 12, color: '#f3c623', xp: 14 },
-        cabbage: { name: 'Kubis', icon: '🥬', seedCost: 12, sellPrice: 32, growSec: 13, color: '#58b368', xp: 15 },
-        strawberry: { name: 'Stroberi', icon: '🍓', seedCost: 18, sellPrice: 52, growSec: 17, color: '#e63946', xp: 22 },
-        carrot: { name: 'Wortel', icon: '🥕', seedCost: 8, sellPrice: 22, growSec: 10, color: '#ff7b00', xp: 12 }
-      };
-      const CROP_KEYS = Object.keys(CROPS);
+      function drawDebug() {
+        ctx.save();
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        ctx.fillRect(10, 10, innerWidth - 20, 62);
+        ctx.fillStyle = "#e8f5e9";
+        ctx.font = "12px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(`farmer   : ${status.farmer} (${status.usedFarmer})`, 18, 30);
+        ctx.fillText(`villagers: ${status.villagers} (${status.usedVillagers})`, 18, 50);
+        ctx.fillText("Ketuk layar untuk jalan", 18, 66);
+        ctx.restore();
+      }
 
-      const MAP_COLS = 34;
-      const MAP_ROWS = 24;
-      const TILE_SIZE = 44;
-      const SAVE_KEY = 'desaku_island_rpg_save_v1';
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
 
-      function createInitialMap() {
-        const grid = Array.from({ length: MAP_ROWS }, (_, r) =>
-          Array.from({ length: MAP_COLS }, (_, c) => {
-            if (r >= 21 || c >= 31) return TILE.WATER;
-            if (r === 20 || c === 30) return TILE.SAND;
-            if (r === 19 && c >= 22) return TILE.SAND;
-            return TILE.GRASS;
-          })
-        );
-
-        // Wooden pier extending into the sea
-        for (let c = 25; c <= 29; c++) {
-          grid[20][c] = TILE.PIER;
-          grid[21][c] = TILE.PIER;
+        player.moving = false;
+        if (target) {
+          const dx = target.x - player.x;
+          const dy = target.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 6) {
+            player.moving = true;
+            player.x += (dx / dist) * player.speed * dt;
+            player.y += (dy / dist) * player.speed * dt;
+            if (Math.abs(dx) > Math.abs(dy)) player.dir = dx < 0 ? 2 : 3;
+            else player.dir = dy < 0 ? 1 : 0;
+          } else {
+            target = null;
+          }
         }
 
-        const fillRect = (c0, r0, c1, r1, t) => {
-          for (let r = r0; r <= r1; r++) {
-            for (let c = c0; c <= c1; c++) {
-              if (r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS) grid[r][c] = t;
-            }
-          
+        ctx.fillStyle = "#5b8c4c";
+        ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+        const list = [
+          { y: player.y, fn: () => drawFarmer(now / 1000) },
+          ...npcs.map((n) => ({ y: n.y, fn: () => drawNpc(n, now / 1000) }))
+        ].sort((a, b) => a.y - b.y);
+
+        for (const item of list) item.fn();
+        drawDebug();
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
