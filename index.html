@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Desaku Island — 2D Farming RPG & Crypto</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+
+    :root {
+      --cream: #fdf3dc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1a2e22;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--cream);
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    .wood-panel {
+      background: linear-gradient(180deg, rgba(84, 50, 28, 0.94) 0%, rgba(44, 25, 14, 0.96) 100%);
+      border: 2px solid #c78d52;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 185, 0.25);
+    }
+
+    .game-btn {
+      border: 2px solid rgba(255, 224, 168, 0.45);
+      box-shadow: 0 4px 0 rgba(25, 14, 7, 0.8), 0 8px 16px rgba(0, 0, 0, 0.35);
+      transition: transform 0.08s ease, filter 0.12s ease;
+      touch-action: none;
+    }
+
+    .game-btn:active, .game-btn.pressed {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(25, 14, 7, 0.8), 0 3px 8px rgba(0, 0, 0, 0.35);
+      filter: brightness(1.08);
+    }
+
+    /* Virtual Analog Joystick */
+    #joystick-zone {
+      position: fixed;
+      left: max(14px, env(safe-area-inset-left));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 132px;
+      height: 132px;
+      z-index: 25;
+      touch-action: none;
+    }
+
+    #joystick-base {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 234, 190, 0.24), rgba(32, 20, 12, 0.72));
+      border: 2px solid rgba(245, 195, 120, 0.5);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45), 0 8px 20px rgba(0, 0, 0, 0.35);
+    }
+
+    #joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 54px;
+      height: 54px;
+      margin-left: -27px;
+      margin-top: -27px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #ffd98e, #b87333 75%, #6e3d18);
+      border: 2px solid #fff0cc;
+      box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5);
+      transform: translate(0px, 0px);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(219, 168, 108, 0.5);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Screen 2D Farming RPG Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Compact Top HUD -->
+  <header class="fixed top-0 inset-x-0 z-20 pointer-events-none p-2 sm:p-3 flex items-start justify-between gap-2">
+    <div class="pointer-events-auto wood-panel rounded-2xl px-2.5 py-1.5 flex items-center gap-2 sm:gap-3 text-xs">
+      <div class="flex items-center gap-1.5">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-amber-500/25 border border-amber-300/40 font-extrabold text-amber-200" id="hud-level">1</span>
+        <div class="leading-tight">
+          <div class="font-bold text-amber-100 text-[11px] sm:text-xs">Desaku</div>
+          <div class="w-14 sm:w-20 h-1.5 bg-black/50 rounded-full overflow-hidden">
+            <div id="hud-xp-bar" class="h-full bg-emerald-400 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-2 border-l border-amber-200/20 pl-2.5">
+        <div>
+          <div class="text-[10px] text-rose-200/80 leading-none">HP</div>
+          <div class="w-14 h-1.5 bg-black/50 rounded-full overflow-hidden mt-0.5">
+            <div id="hud-hp-bar" class="h-full bg-rose-500 transition-all duration-200" style="width: 100%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="text-[10px] text-sky-200/80 leading-none">STM</div>
+          <div class="w-14 h-1.5 bg-black/50 rounded-full overflow-hidden mt-0.5">
+            <div id="hud-stm-bar" class="h-full bg-sky-400 transition-all duration-200" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 border-l border-amber-200/20 pl-2 font-bold text-amber-300">
+        <span>🪙</span>
+        <span id="hud-gold">120</span>
+      </div>
+    </div>
+
+    <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+      <button id="btn-crypto" class="wood-panel game-btn rounded-xl px-2.5 py-1.5 text-xs font-bold flex items-center gap-1.5 text-emerald-300">
+        <span class="w-2 h-2 rounded-full bg-amber-400" id="wallet-dot"></span>
+        <span id="wallet-label">Crypto</span>
+      </button>
+      <button id="btn-save" class="wood-panel game-btn rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-100" title="Simpan Game">💾</button>
+      <button id="btn-audio" class="wood-panel game-btn rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-100" title="Suara">🔊</button>
+    </div>
+  </header>
+
+  <!-- Context Banner -->
+  <div id="context-banner" class="fixed top-[54px] sm:top-[62px] left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-200 opacity-0">
+    <div class="wood-panel rounded-full px-3.5 py-1 text-xs text-amber-100 font-semibold flex items-center gap-1.5 whitespace-nowrap">
+      <span id="context-icon">✨</span>
+      <span id="context-text">Dekati lahan, dermaga, atau warga</span>
+    </div>
+  </div>
+
+  <!-- Virtual Analog Joystick (Bottom Left) -->
+  <div id="joystick-zone" aria-label="Joystick">
+    <div id="joystick-base">
+      <div id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <!-- Touch Action Cluster (Bottom Right) -->
+  <div class="fixed right-[14px] bottom-[14px] z-20 flex flex-col items-end gap-2" style="padding-bottom: env(safe-area-inset-bottom); padding-right: env(safe-area-inset-right);">
+    <div class="flex items-center gap-2">
+      <button id="btn-seed" class="game-btn rounded-2xl px-3 py-2 bg-amber-700 text-amber-100 text-xs font-extrabold flex items-center gap-1.5">
+        <span id="seed-icon">🎃</span>
+        <span id="seed-name">Labu</span>
+      </button>
+      <button id="btn-water" class="game-btn rounded-2xl w-12 h-12 bg-sky-600 text-white text-lg font-extrabold flex items-center justify-center" title="Siram / Pancing">
+        💧
+      </button>
+      <button id="btn-action" class="game-btn rounded-2xl w-16 h-16 bg-emerald-500 text-emerald-950 text-sm font-extrabold flex flex-col items-center justify-center leading-tight">
+        <span class="text-lg">🌾</span>
+        <span>Aksi</span>
+      </button>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button id="btn-inv" class="game-btn rounded-xl px-3 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold">🎒 Tas</button>
+      <button id="btn-quests" class="game-btn rounded-xl px-3 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold">📜 Warga</button>
+      <button id="btn-zoom" class="game-btn rounded-xl px-2.5 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold" title="Zoom Kamera">🔍</button>
+      <button id="btn-fullscreen" class="game-btn rounded-xl px-2.5 py-1.5 bg-stone-800/95 text-amber-100 text-xs font-bold">⛶</button>
+    </div>
+  </div>
+
+  <!-- Inventory & Market Modal -->
+  <div id="modal-inv" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3">
+    <div class="wood-panel rounded-3xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-amber-200/20 flex items-center justify-between">
+        <div class="font-extrabold text-amber-200 flex items-center gap-2">🎒 Tas & Lapak Desa</div>
+        <button data-close="modal-inv" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto custom-scroll space-y-4 text-xs">
+        <div>
+          <div class="font-bold text-amber-200 mb-2">Hasil Panen & Tangkapan (Klik Jual)</div>
+          <div id="inv-harvest-list" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <div class="font-bold text-amber-200 mb-2">Pilih / Beli Benih</div>
+          <div id="inv-seed-shop" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+      <div class="px-4 py-2.5 border-t border-amber-200/20 flex items-center justify-between bg-black/25 text-xs">
+        <span class="text-amber-100/80">Stamina pulih di teras rumah kayu</span>
+        <button id="btn-sell-all" class="game-btn rounded-xl px-3.5 py-1.5 bg-amber-400 text-amber-950 font-extrabold">Jual Semua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NPC & Quests Modal -->
+  <div id="modal-quests" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-3">
+    <div class="wood-panel rounded-3xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-amber-200/20 flex items-center justify-between">
+        <div class="font-extrabold text-amber-200 flex items-center gap-2">📜 Warga Desa & Quest</div>
+        <button data-close="modal-quests" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <div id="quest-list" class="p-4 overflow-y-auto custom-scroll space-y-2.5 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- NPC Dialogue Modal -->
+  <div id="modal-npc" class="fixed inset-0 z-40 hidden bg-black/65 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-3">
+    <div class="wood-panel rounded-3xl w-full max-w-md p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div id="npc-avatar" class="w-11 h-11 rounded-2xl bg-amber-500/25 border border-amber-300/40 flex items-center justify-center text-2xl">🧑‍🌾</div>
+          <div>
+            <div id="npc-name" class="font-extrabold text-amber-200 text-sm">Pak Tani</div>
+            <div id="npc-role" class="text-[11px] text-amber-100/75">Kepala Kebun</div>
+          </div>
+        </div>
+        <button data-close="modal-npc" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <p id="npc-dialogue" class="text-xs sm:text-sm text-amber-50 bg-black/30 rounded-2xl p-3 leading-relaxed"></p>
+      <div id="npc-quest-box" class="hidden bg-emerald-950/60 border border-emerald-400/30 rounded-2xl p-3 text-xs space-y-2">
+        <div class="flex items-center justify-between font-bold text-emerald-200">
+          <span id="npc-quest-title">Quest</span>
+          <span id="npc-quest-reward" class="text-amber-300">+80 Gold</span>
+        </div>
+        <div id="npc-quest-progress" class="text-emerald-100/80">Progress: 0/3</div>
+        <button id="btn-claim-quest" class="game-btn w-full rounded-xl py-2 bg-emerald-400 text-emerald-950 font-extrabold disabled:opacity-40">Klaim Hadiah</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crypto / Solana Devnet Modal -->
+  <div id="modal-crypto" class="fixed inset-0 z-40 hidden bg-black/70 backdrop-blur-[2px] flex items-center justify-center p-3">
+    <div class="wood-panel rounded-3xl w-full max-w-lg max-h-[88dvh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-amber-200/20 flex items-center justify-between">
+        <div class="font-extrabold text-emerald-300 flex items-center gap-2">
+          <span>🪙</span>
+          <span>Integrasi Crypto (Solana Devnet)</span>
+        </div>
+        <button data-close="modal-crypto" class="game-btn rounded-xl px-2.5 py-1 bg-stone-700 text-xs font-bold">✕</button>
+      </div>
+      <div class="p-4 overflow-y-auto custom-scroll space-y-3 text-xs">
+        <div class="bg-black/35 rounded-2xl p-3 space-y-2 border border-amber-200/15">
+          <div class="flex items-center justify-between">
+            <span class="text-amber-100/80">Status Wallet</span>
+            <span id="crypto-status-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold">Belum Terhubung</span>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-connect-wallet" class="game-btn flex-1 rounded-xl py-2 bg-emerald-400 text-emerald-950 font-extrabold">Connect Wallet</button>
+            <button id="btn-disconnect-wallet" class="game-btn rounded-xl px-3 py-2 bg-stone-700 text-amber-100 font-bold">Putus</button>
+          </div>
+          <div>
+            <label class="block text-[11px] text-amber-100/75 mb-1">Alamat Wallet (atau isi manual untuk uji coba)</label>
+            <input id="crypto-address-input" type="text" placeholder="Contoh: 7xK9...SolanaDevnetAddress" class="w-full rounded-xl bg-black/45 border border-amber-200/25 px-3 py-2 text-xs text-amber-100 focus:outline-none focus:border-emerald-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-black/35 rounded-2xl p-3 border border-amber-200/15">
+            <div class="text-[11px] text-amber-100/70">Saldo Gold In-Game</div>
+            <div id="crypto-gold-balance" class="text-lg font-extrabold text-amber-300 mt-0.5">120 G</div>
+          </div>
+          <div class="bg-black/35 rounded-2xl p-3 border border-emerald-300/20">
+            <div class="text-[11px] text-emerald-200/80">Saldo Token $DSKU</div>
+            <div id="crypto-token-balance" class="text-lg font-extrabold text-emerald-300 mt-0.5">0.00</div>
+          </div>
+        </div>
+
+        <div class="bg-black/35 rounded-2xl p-3 space-y-2.5 border border-amber-200/15">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-200">Tukar Gold → $DSKU</span>
+            <span class="text-[11px] text-amber-100/70">Kurs: 50 Gold = 1 $DSKU</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="crypto-convert-gold" type="number" min="50" step="50" value="50" class="w-28 rounded-xl bg-black/45 border border-amber-200/25 px-3 py-2 text-xs text-amber-100" />
+            <button id="btn-convert-token" class="game-btn flex-1 rounded-xl py-2 bg-amber-400 text-amber-950 font-extrabold">Claim / Mint $DSKU</button>
+          </div>
+          <div>
+            <label class="block text-[11px] text-amber-100/75 mb-1">Endpoint Backend Signer (Opsional)</label>
+            <input id="crypto-signer-url" type="text" value="http://localhost:8787" class="w-full rounded-xl bg-black/45 border border-amber-200/25 px-3 py-1.5 text-xs text-amber-100" />
+          </div>
+          <p class="text-[11px] text-amber-100/65 leading-relaxed">
+            Jika wallet ekstensi (Phantom/Solflare/Bitget) tidak terdeteksi atau backend signer tidak aktif, game otomatis memakai mode simulasi Devnet yang aman di browser sandbox.
+          </p>
+        </div>
+
+        <div class="bg-black/35 rounded-2xl p-3 border border-amber-200/15">
+          <div class="font-bold text-amber-200 mb-1.5">Riwayat Transaksi</div>
+          <div id="crypto-tx-log" class="space-y-1.5 max-h-32 overflow-y-auto custom-scroll text-[11px] text-amber-100/80">
+            <div class="text-amber-100/50">Belum ada transaksi.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-[156px] left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="wood-panel rounded-full px-4 py-1.5 text-xs font-bold text-amber-100 whitespace-nowrap" id="toast-text">Info</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. AUDIO (Web Audio API SFX, no external URLs)
+      // ==========================================
+      const audioCtx = (() => {
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          return Ctx ? new Ctx() : null;
+        } catch {
+          return null;
+        }
+      })();
+
+      let soundEnabled = true;
+
+      function playSfx(type) {
+        if (!soundEnabled || !audioCtx) return;
+        try {
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          const presets = {
+            hoe: { freq: 180, end: 95, dur: 0.09, wave: 'triangle', vol: 0.14 },
+            plant: { freq: 380, end: 520, dur: 0.08, wave: 'sine', vol: 0.12 },
+            water: { freq: 620, end: 320, dur: 0.14, wave: 'sine', vol: 0.1 },
+            harvest: { freq: 520, end: 880, dur: 0.16, wave: 'triangle', vol: 0.14 },
+            fish: { freq: 740, end: 1040, dur: 0.2, wave: 'sine', vol: 0.13 },
+            coin: { freq: 980, end: 1320, dur: 0.14, wave: 'square', vol: 0.08 },
+            error: { freq: 160, end: 110, dur: 0.15, wave: 'sawtooth', vol: 0.08 }
+          };
+          const p = presets[type] || presets.plant;
+          osc.type = p.wave;
+          osc.frequency.setValueAtTime(p.freq, now);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, p.end), now + p.dur);
+          gain.gain.setValueAtTime(p.vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
+          osc.start(now);
+          osc.stop(now + p.dur);
+        } catch {
+          // Ignore restricted audio errors
+        }
+      }
+
+      // ==========================================
+      // 2. GAME DATA & CONSTANTS
+      // ==========================================
+      const TILE = {
+        WATER: 0,
+        SAND: 1,
+        GRASS: 2,
+        PATH: 3,
+        SOIL: 4,
+        PIER: 5,
+        BUILDING: 6,
+        TREE: 7,
+        CANAL: 8
+      };
+
+      const CROPS = {
+        pumpkin: { name: 'Labu', icon: '🎃', seedCost: 15, sellPrice: 42, growSec: 15, color: '#ea7c1b', xp: 18 },
+        corn: { name: 'Jagung', icon: '🌽', seedCost: 10, sellPrice: 28, growSec: 12, color: '#f3c623', xp: 14 },
+        cabbage: { name: 'Kubis', icon: '🥬', seedCost: 12, sellPrice: 32, growSec: 13, color: '#58b368', xp: 15 },
+        strawberry: { name: 'Stroberi', icon: '🍓', seedCost: 18, sellPrice: 52, growSec: 17, color: '#e63946', xp: 22 },
+        carrot: { name: 'Wortel', icon: '🥕', seedCost: 8, sellPrice: 22, growSec: 10, color: '#ff7b00', xp: 12 }
+      };
+      const CROP_KEYS = Object.keys(CROPS);
+
+      const MAP_COLS = 34;
+      const MAP_ROWS = 24;
+      const TILE_SIZE = 44;
+      const SAVE_KEY = 'desaku_island_rpg_save_v1';
+
+      function createInitialMap() {
+        const grid = Array.from({ length: MAP_ROWS }, (_, r) =>
+          Array.from({ length: MAP_COLS }, (_, c) => {
+            if (r >= 21 || c >= 31) return TILE.WATER;
+            if (r === 20 || c === 30) return TILE.SAND;
+            if (r === 19 && c >= 22) return TILE.SAND;
+            return TILE.GRASS;
+          })
+        );
+
+        // Wooden pier extending into the sea
+        for (let c = 25; c <= 29; c++) {
+          grid[20][c] = TILE.PIER;
+          grid[21][c] = TILE.PIER;
+        }
+
+        const fillRect = (c0, r0, c1, r1, t) => {
+          for (let r = r0; r <= r1; r++) {
+            for (let c = c0; c <= c1; c++) {
+              if (r >= 0 && r < MAP_ROWS && c >= 0 && c < MAP_COLS) grid[r][c] = t;
+            }
+          }
+        };
+
+        // Winding dirt paths
+        fillRect(5, 11, 26, 12, TILE.PATH);
+        fillRect(12, 6, 13, 19, TILE.PATH);
+        fillRect(19, 8, 20, 18, TILE.PATH);
+
+        // Irrigation canals
+        fillRect(14, 15, 25, 15, TILE.CANAL);
+        fillRect(20, 13, 20, 18, TILE.CANAL);
+
+        // Farm soil plots
+        fillRect(14, 13, 19, 14, TILE.SOIL);
+        fillRect(14, 16, 19, 18, TILE.SOIL);
+        fillRect(21, 13, 25, 14, TILE.SOIL);
+        fillRect(21, 16, 25, 18, TILE.SOIL);
+
+        // Buildings (collision blocks)
+        fillRect(6, 5, 11, 9, TILE.BUILDING);   // Farmhouse
+        fillRect(14, 4, 18, 7, TILE.BUILDING);  // Barn & Greenhouse
+        fillRect(24, 4, 27, 7, TILE.BUILDING);  // Windmill
+        fillRect(3, 13, 6, 16, TILE.BUILDING);  // Coop
+
+        // Perimeter trees
+        const trees = [
+          [2, 2], [4, 2], [7, 2], [10, 2], [13, 2], [16, 2], [20, 2], [23, 2], [28, 3],
+          [2, 5], [2, 8], [2, 10], [2, 18], [5, 19], [8, 19], [18, 3], [22, 3], [29, 9]
+        ];
+        for (const [c, r] of trees) {
+          if (grid[r][c] === TILE.GRASS) grid[r][c] = TILE.TREE;
+        }
+
+        return grid;
+      }
+
+      const state = {
+        map: createInitialMap(),
+        plots: {
+          '14,13': { crop: 'pumpkin', progress: 1, watered: true, ready: true },
+          '15,13': { crop: 'pumpkin', progress: 1, watered: true, ready: true },
+          '16,13': { crop: 'corn', progress: 0.65, watered: true, ready: false },
+          '14,16': { crop: 'cabbage', progress: 1, watered: true, ready: true },
+          '21,13': { crop: 'strawberry', progress: 0.8, watered: true, ready: false },
+          '21,16': { crop: 'carrot', progress: 1, watered: true, ready: true }
+        },
+        player: {
+          x: 13.5,
+          y: 13.5,
+          facing: { x: 0, y: 1 },
+          speed: 4.8,
+          hp: 100,
+          maxHp: 100,
+          stamina: 100,
+          maxStamina: 100,
+          level: 1,
+          xp: 0,
+          gold: 120,
+          selectedSeedIdx: 0,
+          fishingTimer: 0,
+          actionAnim: 0
+        },
+        inventory: {
+          pumpkin: 1,
+          corn: 2,
+          cabbage: 1,
+          strawberry: 0,
+          carrot: 2,
+          fish: 1
+        },
+        npcs: [
+          {
+            id: 'pak_tani',
+            name: 'Pak Tani',
+            role: 'Kepala Kebun',
+            avatar: '🧑‍🌾',
+            x: 13.5,
+            y: 11.2,
+            homeX: 13.5,
+            homeY: 11.2,
+            dialogue: 'Selamat datang di Pulau Desaku! Cangkul tanah, tanam benih, lalu siram agar cepat panen.',
+            quest: { id: 'q_harvest', title: 'Panen 3 Hasil Kebun', target: 3, progress: 0, rewardGold: 80, claimed: false }
+          },
+          {
+            id: 'bu_sari',
+            name: 'Bu Sari',
+            role: 'Penjaga Ternak',
+            avatar: '👩‍🌾',
+            x: 8.5,
+            y: 10.6,
+            homeX: 8.5,
+            homeY: 10.6,
+            dialogue: 'Hasil panenmu bisa dijual di Tas & Lapak Desa, atau ditukar menjadi token $DSKU di menu Crypto.',
+            quest: { id: 'q_sell', title: 'Jual Hasil ke Pasar (150G)', target: 150, progress: 0, rewardGold: 100, claimed: false }
+          },
+          {
+            id: 'bang_udi',
+            name: 'Bang Udi',
+            role: 'Nelayan Dermaga',
+            avatar: '🎣',
+            x: 25.5,
+            y: 19.3,
+            homeX: 25.5,
+            homeY: 19.3,
+            dialogue: 'Berdiri di dermaga kayu lalu tekan tombol Siram/Pancing untuk menangkap ikan segar.',
+            quest: { id: 'q_fish', title: 'Tangkap 2 Ikan', target: 2, progress: 0, rewardGold: 90, claimed: false }
+          }
+        ],
+        crypto: {
+          connected: false,
+          address: '',
+          providerName: 'Simulated Devnet',
+          tokenBalance: 0,
+          txLog: []
+        },
+        particles: [],
+        floatingTexts: [],
+        camera: { x: 0, y: 0, zoom: 1.05 },
+        time: 0
+      };
+
+      // ==========================================
+      // 3. SAVE / LOAD (localStorage)
+      // ==========================================
+      function saveGame() {
+        try {
+          const payload = {
+            plots: state.plots,
+            player: {
+              x: state.player.x,
+              y: state.player.y,
+              hp: state.player.hp,
+              stamina: state.player.stamina,
+              level: state.player.level,
+              xp: state.player.xp,
+              gold: state.player.gold,
+              selectedSeedIdx: state.player.selectedSeedIdx
+            },
+            inventory: state.inventory,
+            quests: state.npcs.map(n => ({ id: n.id, progress: n.quest.progress, claimed: n.quest.claimed })),
+            crypto: state.crypto
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+          showToast('Game tersimpan ke perangkat.');
+        } catch {
+          showToast('Gagal menyimpan game.');
+        }
+      }
+
+      function loadGame() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (data.plots) state.plots = data.plots;
+          if (data.inventory) Object.assign(state.inventory, data.inventory);
+          if (data.player) Object.assign(state.player, data.player);
+          if (Array.isArray(data.quests)) {
+            for (const q of data.quests) {
+              const npc = state.npcs.find(n => n.id === q.id);
+              if (npc) {
+                npc.quest.progress = q.progress || 0;
+                npc.quest.claimed = Boolean(q.claimed);
+              }
+            }
+          }
+          if (data.crypto) Object.assign(state.crypto, data.crypto);
+        } catch {
+          // Ignore corrupt save
+        }
+      }
+
+      loadGame();
+
+      // ==========================================
+      // 4. CANVAS & RESPONSIVE SIZING
+      // ==========================================
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ==========================================
+      // 5. UI HELPERS & MODALS
+      // ==========================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        el.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('opacity-0'), 1900);
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+        if (id === 'modal-inv') renderInventoryModal();
+        if (id === 'modal-quests') renderQuestsModal();
+        if (id === 'modal-crypto') renderCryptoModal();
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+      }
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
+      });
+
+      function addXp(amount) {
+        const p = state.player;
+        p.xp += amount;
+        const need = p.level * 60;
+        while (p.xp >= need) {
+          p.xp -= p.level * 60;
+          p.level += 1;
+          p.maxStamina += 10;
+          p.stamina = p.maxStamina;
+          p.maxHp += 10;
+          p.hp = p.maxHp;
+          showToast(`🎉 Naik Level ${p.level}! Stamina & HP penuh.`);
+        }
+      }
+
+      function spawnFloatingText(wx, wy, text, color = '#ffe082') {
+        state.floatingTexts.push({ x: wx, y: wy, text, color, life: 1.1 });
+      }
+
+      function spawnParticles(wx, wy, color, count = 7) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+          const speed = 18 + Math.random() * 34;
+          state.particles.push({
+            x: wx,
+            y: wy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            color,
+            life: 0.45 + Math.random() * 0.25
+          });
+        }
+      }
+
+      // ==========================================
+      // 6. GAMEPLAY MECHANICS
+      // ==========================================
+      function key(c, r) {
+        return `${c},${r}`;
+      }
+
+      function getTargetTile() {
+        const p = state.player;
+        const tx = Math.floor(p.x + p.facing.x * 0.95);
+        const ty = Math.floor(p.y + p.facing.y * 0.95);
+        return { c: tx, r: ty };
+      }
+
+      function findNearbyNpc(dist = 1.8) {
+        const p = state.player;
+        let best = null;
+        let bestD = dist;
+        for (const n of state.npcs) {
+          const d = Math.hypot(n.x - p.x, n.y - p.y);
+          if (d < bestD) {
+            bestD = d;
+            best = n;
+          }
+        }
+        return best;
+      }
+
+      function isNearWaterOrPier() {
+        const { c, r } = getTargetTile();
+        const t = state.map[r]?.[c];
+        if (t === TILE.WATER || t === TILE.CANAL || t === TILE.PIER) return true;
+        const pr = Math.floor(state.player.y);
+        const pc = Math.floor(state.player.x);
+        return state.map[pr]?.[pc] === TILE.PIER;
+      }
+
+      function consumeStamina(cost) {
+        const p = state.player;
+        if (p.stamina < cost) {
+          showToast('Stamina habis! Dekati rumah kayu untuk istirahat.');
+          playSfx('error');
+          return false;
+        }
+        p.stamina = Math.max(0, p.stamina - cost);
+        return true;
+      }
+
+      function handlePrimaryAction() {
+        const p = state.player;
+        p.actionAnim = 0.25;
+
+        const npc = findNearbyNpc(1.75);
+        if (npc) {
+          openNpcDialog(npc);
+          return;
+        }
+
+        const { c, r } = getTargetTile();
+        if (c < 0 || c >= MAP_COLS || r < 0 || r >= MAP_ROWS) return;
+
+        const k = key(c, r);
+        const plot = state.plots[k];
+        const tile = state.map[r][c];
+
+        if (plot && plot.ready) {
+          const crop = CROPS[plot.crop];
+          state.inventory[plot.crop] = (state.inventory[plot.crop] || 0) + 1;
+          delete state.plots[k];
+          addXp(crop.xp);
+          const q = state.npcs[0].quest;
+          if (!q.claimed) q.progress = Math.min(q.target, q.progress + 1);
+          playSfx('harvest');
+          spawnParticles((c + 0.5) * TILE_SIZE, (r + 0.5) * TILE_SIZE, crop.color, 9);
+          spawnFloatingText((c + 0.5) * TILE_SIZE, (r + 0.2) * TILE_SIZE, `+1 ${crop.icon}`, '#a7f3d0');
+          syncHUD();
+          return;
+        }
+
+        if (tile === TILE.SOIL && !plot) {
+          const cropKey = CROP_KEYS[p.selectedSeedIdx];
+          const crop = CROPS[cropKey];
+          if (p.gold < crop.seedCost) {
+            showToast(`Gold kurang untuk benih ${crop.name}.`);
+            playSfx('error');
+            return;
+          }
+          p.gold -= crop.seedCost;
+          state.plots[k] = { crop: cropKey, progress: 0, watered: false, ready: false };
+          playSfx('plant');
+          spawnParticles((c + 0.5) * TILE_SIZE, (r + 0.5) * TILE_SIZE, '#86efac', 6);
+          spawnFloatingText((c + 0.5) * TILE_SIZE, (r + 0.2) * TILE_SIZE, `-${crop.seedCost}G`, '#fde68a');
+          syncHUD();
+          return;
+        }
+
+        if ((tile === TILE.GRASS || tile === TILE.PATH) && !plot) {
+          if (!consumeStamina(4)) return;
+          state.map[r][c] = TILE.SOIL;
+          playSfx('hoe');
+          spawnParticles((c + 0.5) * TILE_SIZE, (r + 0.5) * TILE_SIZE, '#b45309', 7);
+          syncHUD();
+          return;
+        }
+
+        showToast('Dekati lahan, tanaman siap panen, atau warga.');
+      }
+
+      function handleWaterOrFish() {
+        const p = state.player;
+        p.actionAnim = 0.3;
+
+        if (isNearWaterOrPier()) {
+          if (p.fishingTimer > 0) return;
+          if (!consumeStamina(5)) return;
+          p.fishingTimer = 1.6;
+          showToast('Melempar kail...');
+          playSfx('water');
+          syncHUD();
+          return;
+        }
+
+        const { c, r } = getTargetTile();
+        const plot = state.plots[key(c, r)];
+        if (plot && !plot.watered) {
+          if (!consumeStamina(3)) return;
+          plot.watered = true;
+          playSfx('water');
+          spawnParticles((c + 0.5) * TILE_SIZE, (r + 0.5) * TILE_SIZE, '#38bdf8', 8);
+          spawnFloatingText((c + 0.5) * TILE_SIZE, (r + 0.2) * TILE_SIZE, '💧', '#7dd3fc');
+          syncHUD();
+        } else {
+          showToast('Arahkan ke tanaman kering atau dermaga.');
+        }
+      }
+
+      function cycleSeed() {
+        state.player.selectedSeedIdx = (state.player.selectedSeedIdx + 1) % CROP_KEYS.length;
+        syncHUD();
+      }
+
+      // ==========================================
+      // 7. NPC & QUESTS
+      // ==========================================
+      let activeNpc = null;
+
+      function openNpcDialog(npc) {
+        activeNpc = npc;
+        document.getElementById('npc-avatar').textContent = npc.avatar;
+        document.getElementById('npc-name').textContent = npc.name;
+        document.getElementById('npc-role').textContent = npc.role;
+        document.getElementById('npc-dialogue').textContent = npc.dialogue;
+
+        const qBox = document.getElementById('npc-quest-box');
+        const q = npc.quest;
+        if (q) {
+          qBox.classList.remove('hidden');
+          document.getElementById('npc-quest-title').textContent = q.title;
+          document.getElementById('npc-quest-reward').textContent = `+${q.rewardGold} Gold`;
+          document.getElementById('npc-quest-progress').textContent = q.claimed
+            ? 'Status: Selesai & Diklaim'
+            : `Progress: ${q.progress}/${q.target}`;
+          const claimBtn = document.getElementById('btn-claim-quest');
+          claimBtn.disabled = q.claimed || q.progress < q.target;
+          claimBtn.textContent = q.claimed ? 'Sudah Diklaim' : 'Klaim Hadiah';
+        } else {
+          qBox.classList.add('hidden');
+        }
+        openModal('modal-npc');
+      }
+
+      document.getElementById('btn-claim-quest').addEventListener('click', () => {
+        if (!activeNpc || !activeNpc.quest) return;
+        const q = activeNpc.quest;
+        if (q.claimed || q.progress < q.target) return;
+        q.claimed = true;
+        state.player.gold += q.rewardGold;
+        addXp(45);
+        playSfx('coin');
+        showToast(`Hadiah quest +${q.rewardGold} Gold diterima!`);
+        openNpcDialog(activeNpc);
+        syncHUD();
+      });
+
+      function renderQuestsModal() {
+        const list = document.getElementById('quest-list');
+        list.innerHTML = '';
+        for (const npc of state.npcs) {
+          const q = npc.quest;
+          const card = document.createElement('div');
+          card.className = 'bg-black/35 border border-amber-200/15 rounded-2xl p-3 flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div>
+              <div class="font-bold text-amber-200">${npc.avatar} ${npc.name} — ${q.title}</div>
+              <div class="text-[11px] text-amber-100/75 mt-0.5">Progress: ${q.progress}/${q.target} • Hadiah ${q.rewardGold}G</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${q.claimed ? 'bg-emerald-500/25 text-emerald-200' : 'bg-amber-500/25 text-amber-200'}">
+              ${q.claimed ? 'Selesai' : 'Aktif'}
+            </span>
+          `;
+          list.appendChild(card);
+        }
+      }
+
+      // ==========================================
+      // 8. INVENTORY & MARKET
+      // ==========================================
+      function renderInventoryModal() {
+        const harvestEl = document.getElementById('inv-harvest-list');
+        harvestEl.innerHTML = '';
+
+        const items = [
+          ...CROP_KEYS.map(k => ({ id: k, label: CROPS[k].name, icon: CROPS[k].icon, price: CROPS[k].sellPrice })),
+          { id: 'fish', label: 'Ikan Segar', icon: '🐟', price: 38 }
+        ];
+
+        for (const item of items) {
+          const qty = state.inventory[item.id] || 0;
+          const btn = document.createElement('button');
+          btn.className = 'game-btn rounded-xl p-2.5 bg-black/35 text-left flex items-center justify-between disabled:opacity-45';
+          btn.disabled = qty <= 0;
+          btn.innerHTML = `
+            <div>
+              <div class="font-bold text-amber-100">${item.icon} ${item.label}</div>
+              <div class="text-[10px] text-amber-200/75">x${qty} • ${item.price}G</div>
+            </div>
+            <span class="text-[11px] font-extrabold text-emerald-300">Jual</span>
+          `;
+          btn.addEventListener('click', () => sellItem(item.id, qty, item.price));
+          harvestEl.appendChild(btn);
+        }
+
+        const shopEl = document.getElementById('inv-seed-shop');
+        shopEl.innerHTML = '';
+        CROP_KEYS.forEach((k, idx) => {
+          const crop = CROPS[k];
+          const btn = document.createElement('button');
+          btn.className = `game-btn rounded-xl p-2.5 text-left flex items-center justify-between ${state.player.selectedSeedIdx === idx ? 'bg-emerald-700/70' : 'bg-black/35'}`;
+          btn.innerHTML = `
+            <span class="font-bold text-amber-100">${crop.icon} Benih ${crop.name}</span>
+            <span class="text-amber-300 font-extrabold">${crop.seedCost}G</span>
+          `;
+          btn.addEventListener('click', () => {
+            state.player.selectedSeedIdx = idx;
+            showToast(`Benih aktif: ${crop.name}`);
+            renderInventoryModal();
+            syncHUD();
+          });
+          shopEl.appendChild(btn);
+        });
+      }
+
+      function sellItem(id, qty, unitPrice) {
+        if (qty <= 0) return;
+        const earned = qty * unitPrice;
+        state.inventory[id] = 0;
+        state.player.gold += earned;
+        const sellQuest = state.npcs[1].quest;
+        if (!sellQuest.claimed) sellQuest.progress = Math.min(sellQuest.target, sellQuest.progress + earned);
+        playSfx('coin');
+        showToast(`Terjual +${earned} Gold!`);
+        renderInventoryModal();
+        syncHUD();
+      }
+
+      document.getElementById('btn-sell-all').addEventListener('click', () => {
+        let total = 0;
+        for (const k of CROP_KEYS) {
+          const q = state.inventory[k] || 0;
+          if (q > 0) {
+            total += q * CROPS[k].sellPrice;
+            state.inventory[k] = 0;
+          }
+        }
+        const fishQ = state.inventory.fish || 0;
+        if (fishQ > 0) {
+          total += fishQ * 38;
+          state.inventory.fish = 0;
+        }
+        if (total <= 0) {
+          showToast('Tas kosong.');
+          return;
+        }
+        state.player.gold += total;
+        const sellQuest = state.npcs[1].quest;
+        if (!sellQuest.claimed) sellQuest.progress = Math.min(sellQuest.target, sellQuest.progress + total);
+        playSfx('coin');
+        showToast(`Semua terjual: +${total} Gold!`);
+        renderInventoryModal();
+        syncHUD();
+      });
+
+      // ==========================================
+      // 9. CRYPTO INTEGRATION (SOLANA DEVNET $DSKU)
+      // ==========================================
+      function getSolanaProvider() {
+        try {
+          if (window.solana?.isPhantom) return { provider: window.solana, name: 'Phantom' };
+          if (window.solflare?.isSolflare) return { provider: window.solflare, name: 'Solflare' };
+          if (window.bitkeep?.solana) return { provider: window.bitkeep.solana, name: 'Bitget Wallet' };
+          if (window.solana) return { provider: window.solana, name: 'Solana Wallet' };
+        } catch {
+          // Sandboxed iframe guard
+        }
+        return null;
+      }
+
+      function pushTxLog(text) {
+        const ts = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+        state.crypto.txLog.unshift(`[${ts}] ${text}`);
+        state.crypto.txLog = state.crypto.txLog.slice(0, 12);
+      }
+
+      async function connectCryptoWallet() {
+        const manualAddr = document.getElementById('crypto-address-input').value.trim();
+        const detected = getSolanaProvider();
+
+        try {
+          if (detected?.provider?.connect) {
+            const resp = await detected.provider.connect();
+            const pubkey = resp?.publicKey?.toString?.() || detected.provider.publicKey?.toString?.() || manualAddr;
+            state.crypto.connected = true;
+            state.crypto.address = pubkey || 'DevnetPhantomDemo1111111111111111111111';
+            state.crypto.providerName = detected.name;
+            pushTxLog(`Terhubung ke ${state.crypto.providerName} (Devnet)`);
+            showToast(`Wallet ${detected.name} terhubung.`);
+          } else {
+            state.crypto.connected = true;
+            state.crypto.address = manualAddr || 'DevnetSim7xK9mP2qR8vN4wL1zY6tB3cH5';
+            state.crypto.providerName = 'Simulated Devnet';
+            pushTxLog('Mode simulasi Solana Devnet aktif.');
+            showToast('Mode simulasi Devnet aktif.');
+          }
+        } catch {
+          state.crypto.connected = true;
+          state.crypto.address = manualAddr || 'DevnetSim7xK9mP2qR8vN4wL1zY6tB3cH5';
+          state.crypto.providerName = 'Simulated Devnet';
+          pushTxLog('Fallback simulasi Devnet digunakan.');
+          showToast('Fallback simulasi Devnet aktif.');
+        }
+        renderCryptoModal();
+        syncHUD();
+      }
+
+      document.getElementById('btn-connect-wallet').addEventListener('click', connectCryptoWallet);
+      document.getElementById('btn-disconnect-wallet').addEventListener('click', () => {
+        state.crypto.connected = false;
+        pushTxLog('Wallet diputuskan.');
+        renderCryptoModal();
+        syncHUD();
+      });
+
+      document.getElementById('btn-convert-token').addEventListener('click', async () => {
+        if (!state.crypto.connected) {
+          showToast('Hubungkan wallet terlebih dahulu.');
+          return;
+        }
+        const goldAmt = Math.max(50, Math.floor(Number(document.getElementById('crypto-convert-gold').value) || 0));
+        if (goldAmt % 50 !== 0 || state.player.gold < goldAmt) {
+          showToast('Masukkan kelipatan 50 Gold yang mencukupi.');
+          playSfx('error');
+          return;
+        }
+        const tokens = goldAmt / 50;
+        const signerUrl = document.getElementById('crypto-signer-url').value.trim();
+
+        state.player.gold -= goldAmt;
+        state.crypto.tokenBalance = Number((state.crypto.tokenBalance + tokens).toFixed(2));
+
+        let sig = `sim_${Math.random().toString(36).slice(2, 10)}`;
+        if (signerUrl) {
+          try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 1400);
+            const res = await fetch(`${signerUrl.replace(/\/$/, '')}/claim`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ wallet: state.crypto.address, amount: tokens, goldSpent: goldAmt }),
+              signal: ctrl.signal
+            });
+            clearTimeout(t);
+            if (res.ok) {
+              const json = await res.json();
+              if (json?.signature) sig = json.signature;
+            }
+          } catch {
+            // Safe simulation fallback
+          }
+        }
+
+        pushTxLog(`Claim +${tokens} $DSKU (-${goldAmt}G) • ${sig}`);
+        playSfx('coin');
+        showToast(`Berhasil claim +${tokens} $DSKU!`);
+        renderCryptoModal();
+        syncHUD();
+      });
+
+      function renderCryptoModal() {
+        const c = state.crypto;
+        const badge = document.getElementById('crypto-status-badge');
+        badge.textContent = c.connected ? `${c.providerName} • Devnet` : 'Belum Terhubung';
+        badge.className = c.connected
+          ? 'px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 font-bold'
+          : 'px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 font-bold';
+
+        document.getElementById('crypto-address-input').value = c.address;
+        document.getElementById('crypto-gold-balance').textContent = `${state.player.gold} G`;
+        document.getElementById('crypto-token-balance').textContent = `${c.tokenBalance.toFixed(2)} $DSKU`;
+
+        const logEl = document.getElementById('crypto-tx-log');
+        if (!c.txLog.length) {
+          logEl.innerHTML = '<div class="text-amber-100/50">Belum ada transaksi.</div>';
+        } else {
+          logEl.innerHTML = c.txLog.map(line => `<div class="truncate">${line}</div>`).join('');
+        }
+      }
+
+      // ==========================================
+      // 10. HUD SYNC & CONTROLS (TOUCH + KEYBOARD)
+      // ==========================================
+      function syncHUD() {
+        const p = state.player;
+        document.getElementById('hud-level').textContent = p.level;
+        document.getElementById('hud-xp-bar').style.width = `${Math.min(100, (p.xp / (p.level * 60)) * 100)}%`;
+        document.getElementById('hud-hp-bar').style.width = `${(p.hp / p.maxHp) * 100}%`;
+        document.getElementById('hud-stm-bar').style.width = `${(p.stamina / p.maxStamina) * 100}%`;
+        document.getElementById('hud-gold').textContent = p.gold;
+
+        const crop = CROPS[CROP_KEYS[p.selectedSeedIdx]];
+        document.getElementById('seed-icon').textContent = crop.icon;
+        document.getElementById('seed-name').textContent = crop.name;
+
+        const dot = document.getElementById('wallet-dot');
+        const label = document.getElementById('wallet-label');
+        if (state.crypto.connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          label.textContent = `${state.crypto.tokenBalance.toFixed(1)} $DSKU`;
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+          label.textContent = 'Crypto';
+        }
+
+        const banner = document.getElementById('context-banner');
+        const iconEl = document.getElementById('context-icon');
+        const textEl = document.getElementById('context-text');
+        const npc = findNearbyNpc(1.75);
+        const { c, r } = getTargetTile();
+        const plot = state.plots[key(c, r)];
+        const tile = state.map[r]?.[c];
+
+        if (npc) {
+          iconEl.textContent = npc.avatar;
+          textEl.textContent = `Tekan Aksi: Bicara dengan ${npc.name}`;
+          banner.classList.remove('opacity-0');
+        } else if (plot?.ready) {
+          iconEl.textContent = CROPS[plot.crop].icon;
+          textEl.textContent = `Tekan Aksi: Panen ${CROPS[plot.crop].name}`;
+          banner.classList.remove('opacity-0');
+        } else if (isNearWaterOrPier()) {
+          iconEl.textContent = '🎣';
+          textEl.textContent = 'Tekan Siram/Pancing untuk memancing';
+          banner.classList.remove('opacity-0');
+        } else if (tile === TILE.SOIL && !plot) {
+          iconEl.textContent = crop.icon;
+          textEl.textContent = `Tekan Aksi: Tanam ${crop.name} (${crop.seedCost}G)`;
+          banner.classList.remove('opacity-0');
+        } else {
+          banner.classList.add('opacity-0');
+        }
+      }
+
+      // Analog Joystick
+      const joyZone = document.getElementById('joystick-zone');
+      const joyKnob = document.getElementById('joystick-knob');
+      let joyPointerId = null;
+      const joyVec = { x: 0, y: 0 };
+      const JOY_MAX = 38;
+
+      function updateJoystick(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > JOY_MAX) {
+          dx = (dx / dist) * JOY_MAX;
+          dy = (dy / dist) * JOY_MAX;
+        }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyVec.x = dx / JOY_MAX;
+        joyVec.y = dy / JOY_MAX;
+      }
+
+      joyZone.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        joyPointerId = e.pointerId;
+        joyZone.setPointerCapture(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+      joyZone.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== joyPointerId) return;
+        updateJoystick(e.clientX, e.clientY);
+      });
+      const releaseJoystick = (e) => {
+        if (e.pointerId !== joyPointerId) return;
+        joyPointerId = null;
+        joyVec.x = 0;
+        joyVec.y = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+      };
+      joyZone.addEventListener('pointerup', releaseJoystick);
+      joyZone.addEventListener('pointercancel', releaseJoystick);
+
+      // Action buttons
+      document.getElementById('btn-action').addEventListener('click', handlePrimaryAction);
+      document.getElementById('btn-water').addEventListener('click', handleWaterOrFish);
+      document.getElementById('btn-seed').addEventListener('click', cycleSeed);
+      document.getElementById('btn-inv').addEventListener('click', () => openModal('modal-inv'));
+      document.getElementById('btn-quests').addEventListener('click', () => openModal('modal-quests'));
+      document.getElementById('btn-crypto').addEventListener('click', () => openModal('modal-crypto'));
+      document.getElementById('btn-save').addEventListener('click', saveGame);
+      document.getElementById('btn-audio').addEventListener('click', (e) => {
+        soundEnabled = !soundEnabled;
+        e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+        showToast(soundEnabled ? 'Suara aktif' : 'Suara dimatikan');
+      });
+      document.getElementById('btn-zoom').addEventListener('click', () => {
+        const levels = [0.85, 1.05, 1.28];
+        const cur = state.camera.zoom;
+        const next = levels.find(z => z > cur + 0.05) || levels[0];
+        state.camera.zoom = next;
+        showToast(`Zoom kamera: ${Math.round(next * 100)}%`);
+      });
+      document.getElementById('btn-fullscreen').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
+      });
+
+      // Keyboard support
+      const keysPressed = new Set();
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        keysPressed.add(k);
+        if (k === ' ' || k === 'e') { e.preventDefault(); handlePrimaryAction(); }
+        if (k === 'f') handleWaterOrFish();
+        if (k === 'q') cycleSeed();
+        if (k === 'i') openModal('modal-inv');
+        if (k === 'n') openModal('modal-quests');
+      });
+      window.addEventListener('keyup', (e) => keysPressed.delete(e.key.toLowerCase()));
+
+      // ==========================================
+      // 11. SIMULATION & COZY PIXEL-ART RENDERER
+      // ==========================================
+      function isWalkable(x, y) {
+        const c = Math.floor(x);
+        const r = Math.floor(y);
+        const t = state.map[r]?.[c];
+        return t === TILE.SAND || t === TILE.GRASS || t === TILE.PATH || t === TILE.SOIL || t === TILE.PIER;
+      }
+
+      function update(dt) {
+        state.time += dt;
+        const p = state.player;
+
+        let ix = joyVec.x;
+        let iy = joyVec.y;
+        if (keysPressed.has('w') || keysPressed.has('arrowup')) iy -= 1;
+        if (keysPressed.has('s') || keysPressed.has('arrowdown')) iy += 1;
+        if (keysPressed.has('a') || keysPressed.has('arrowleft')) ix -= 1;
+        if (keysPressed.has('d') || keysPressed.has('arrowright')) ix += 1;
+
+        const mag = Math.hypot(ix, iy);
+        if (mag > 0.08) {
+          const nx = ix / Math.max(1, mag);
+          const ny = iy / Math.max(1, mag);
+          p.facing = { x: nx, y: ny };
+          const nextX = p.x + nx * p.speed * dt;
+          const nextY = p.y + ny * p.speed * dt;
+          if (isWalkable(nextX, p.y)) p.x = nextX;
+          if (isWalkable(p.x, nextY)) p.y = nextY;
+        }
+
+        // Rest near farmhouse porch
+        if (Math.hypot(p.x - 9.5, p.y - 10.2) < 2.2) {
+          p.stamina = Math.min(p.maxStamina, p.stamina + dt * 16);
+          p.hp = Math.min(p.maxHp, p.hp + dt * 8);
+        }
+
+        // Fishing timer
+        if (p.fishingTimer > 0) {
+          p.fishingTimer -= dt;
+          if (p.fishingTimer <= 0) {
+            state.inventory.fish = (state.inventory.fish || 0) + 1;
+            addXp(20);
+            const fq = state.npcs[2].quest;
+            if (!fq.claimed) fq.progress = Math.min(fq.target, fq.progress + 1);
+            playSfx('fish');
+            showToast('🐟 Berhasil menangkap Ikan Segar!');
+            spawnFloatingText(p.x * TILE_SIZE, (p.y - 0.5) * TILE_SIZE, '+1 🐟', '#7dd3fc');
+            syncHUD();
+          }
+        }
+
+        if (p.actionAnim > 0) p.actionAnim = Math.max(0, p.actionAnim - dt);
+
+        // Crop growth
+        for (const k of Object.keys(state.plots)) {
+          const plot = state.plots[k];
+          if (plot.ready) continue;
+          const crop = CROPS[plot.crop];
+          const rate = plot.watered ? 2.1 : 0.65;
+          plot.progress += (dt * rate) / crop.growSec;
+          if (plot.progress >= 1) {
+            plot.progress = 1;
+            plot.ready = true;
+          }
+        }
+
+        // Gentle NPC patrol
+        for (const n of state.npcs) {
+          const targetX = n.homeX + Math.sin(state.time * 0.6 + n.homeY) * 1.1;
+          n.x += (targetX - n.x) * dt * 1.5;
+        }
+
+        // Particles & floating texts
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+        for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = state.floatingTexts[i];
+          ft.y -= 26 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) state.floatingTexts.splice(i, 1);
+        }
+
+        // Smooth camera
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const z = state.camera.zoom || 1;
+        const targetCamX = p.x * TILE_SIZE - vw / (2 * z);
+        const targetCamY = p.y * TILE_SIZE - vh / (2 * z);
+        state.camera.x += (targetCamX - state.camera.x) * Math.min(1, dt * 7);
+        state.camera.y += (targetCamY - state.camera.y) * Math.min(1, dt * 7);
+      }
+
+      function draw() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const z = state.camera.zoom || 1;
+
+        ctx.fillStyle = '#2b879e';
+        ctx.fillRect(0, 0, vw, vh);
+
+        ctx.save();
+        ctx.scale(z, z);
+        ctx.translate(-Math.round(state.camera.x), -Math.round(state.camera.y));
+
+        for (let r = 0; r < MAP_ROWS; r++) {
+          for (let c = 0; c < MAP_COLS; c++) {
+            const t = state.map[r][c];
+            const x = c * TILE_SIZE;
+            const y = r * TILE_SIZE;
+
+            if (t === TILE.WATER || t === TILE.CANAL) {
+              ctx.fillStyle = t === TILE.CANAL ? '#3899b5' : '#26809c';
+              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+              ctx.strokeStyle = 'rgba(224, 252, 255, 0.35)';
+              ctx.lineWidth = 1.5;
+              const wave = Math.sin(state.time * 2.4 + c * 0.7 + r * 0.5) * 4;
+              ctx.beginPath();
+              ctx.moveTo(x + 6 + wave, y + 18);
+              ctx.lineTo(x + 34 + wave, y + 18);
+              ctx.stroke();
+            } else if (t === TILE.SAND) {
+              ctx.fillStyle = '#ebd399';
+              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+            } else if (t === TILE.GRASS || t === TILE.TREE) {
+              ctx.fillStyle = (c + r) % 2 === 0 ? '#79b34d' : '#6ea645';
+              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+            } else if (t === TILE.PATH) {
+              ctx.fillStyle = '#cfa26a';
+              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+            } else if (t === TILE.SOIL) {
+              ctx.fillStyle = '#784827';
+              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+              ctx.strokeStyle = 'rgba(42, 21, 8, 0.45)';
+              for (let fur = 10; fur < TILE_SIZE; fur += 11) {
+                ctx.beginPath();
+                ctx.moveTo(x + 4, y + fur);
+                ctx.lineTo(x + TILE_SIZE - 4, y + fur);
+                ctx.stroke();
+              }
+            } else if (t === TILE.PIER) {
+              ctx.fillStyle = '#9e6738';
+              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE - 4);
+              ctx.strokeStyle = '#4b2b12';
+              ctx.strokeRect(x + 1, y + 1, TILE_SIZE - 2, TILE_SIZE - 6);
+            } else if (t === TILE.BUILDING) {
+              ctx.fillStyle = '#5c3b24';
+              ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+            }
+
+            if (t === TILE.TREE) {
+              const sway = Math.sin(state.time * 1.6 + c + r) * 2;
+              ctx.fillStyle = '#5b371c';
+              ctx.fillRect(x + 18, y + 22, 9, 17);
+              ctx.fillStyle = '#3f8536';
+              ctx.beginPath();
+              ctx.arc(x + 22 + sway, y + 18, 17, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = '#6eb84a';
+              ctx.beginPath();
+              ctx.arc(x + 18 + sway, y + 14, 10, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+
+        // Cozy buildings
+        const drawBuilding = (c, r, w, h, roofColor, label) => {
+          const x = c * TILE_SIZE;
+          const y = r * TILE_SIZE;
+          const pw = w * TILE_SIZE;
+          const ph = h * TILE_SIZE;
+          ctx.fillStyle = '#8b5933';
+          ctx.fillRect(x + 4, y + 24, pw - 8, ph - 28);
+          ctx.strokeStyle = '#3b2110';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x + 4, y + 24, pw - 8, ph - 28);
+
+          ctx.fillStyle = roofColor;
+          ctx.beginPath();
+          ctx.moveTo(x - 2, y + 30);
+          ctx.lineTo(x + pw / 2, y - 8);
+          ctx.lineTo(x + pw + 2, y + 30);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(28, 16, 8, 0.75)';
+          ctx.fillRect(x + pw / 2 - 30, y + ph - 18, 60, 14);
+          ctx.fillStyle = '#fdf3dc';
+          ctx.font = 'bold 10px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x + pw / 2, y + ph - 8);
+        };
+        drawBuilding(6, 5, 6, 5, '#b85332', 'Rumah');
+        drawBuilding(14, 4, 5, 4, '#8d4732', 'Lumbung');
+        drawBuilding(24, 4, 4, 4, '#b57b42', 'Kincir');
+        drawBuilding(3, 13, 4, 4, '#a66b3b', 'Kandang');
+
+        // Rotating windmill blades
+        const wmX = 26 * TILE_SIZE;
+        const wmY = 5.4 * TILE_SIZE;
+        ctx.save();
+        ctx.translate(wmX, wmY);
+        ctx.rotate(state.time * 0.65);
+        ctx.strokeStyle = '#f5deb3';
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 4; i++) {
+          ctx.rotate(Math.PI / 2);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -34);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255, 244, 214, 0.85)';
+          ctx.fillRect(2, -32, 12, 18);
+        }
+        ctx.restore();
+
+        // Crops
+        for (const [k, plot] of Object.entries(state.plots)) {
+          const [c, r] = k.split(',').map(Number);
+          const crop = CROPS[plot.crop];
+          const cx = (c + 0.5) * TILE_SIZE;
+          const cy = (r + 0.5) * TILE_SIZE;
+
+          if (plot.watered) {
+            ctx.fillStyle = 'rgba(42, 138, 189, 0.35)';
+            ctx.fillRect(c * TILE_SIZE + 2, r * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+          }
+
+          const radius = 5 + plot.progress * 11;
+          ctx.fillStyle = plot.ready ? crop.color : '#4ea84b';
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = plot.ready ? '#fef08a' : '#1f4d24';
+          ctx.lineWidth = plot.ready ? 2.5 : 1.5;
+          ctx.stroke();
+        }
+
+        // Target tile highlight
+        const tgt = getTargetTile();
+        if (tgt.c >= 0 && tgt.c < MAP_COLS && tgt.r >= 0 && tgt.r < MAP_ROWS) {
+          ctx.strokeStyle = 'rgba(255, 244, 204, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(tgt.c * TILE_SIZE + 3, tgt.r * TILE_SIZE + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+        }
+
+        // NPCs
+        for (const n of state.npcs) {
+          const nx = n.x * TILE_SIZE;
+          const ny = n.y * TILE_SIZE;
+          ctx.font = '24px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(n.avatar, nx, ny);
+        }
+
+        // Player (straw-hat farmer in blue overalls)
+        const p = state.player;
+        const px = p.x * TILE_SIZE;
+        const py = p.y * TILE_SIZE;
+        const bob = p.actionAnim > 0 ? -6 : Math.sin(state.time * 8) * 1.5;
+
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(px, py + 13, 12, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#2d68b8';
+        ctx.beginPath();
+        ctx.arc(px, py + bob, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff3d1';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = '#f5cfa0';
+        ctx.beginPath();
+        ctx.arc(px, py - 8 + bob, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e6b85c';
+        ctx.beginPath();
+        ctx.ellipse(px, py - 13 + bob, 13, 4.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Particles
+        for (const pt of state.particles) {
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = Math.max(0, pt.life * 1.5);
+          ctx.fillRect(pt.x - 3, pt.y - 3, 6, 6);
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating texts
+        for (const ft of state.floatingTexts) {
+          ctx.font = 'bold 13px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = ft.color;
+          ctx.globalAlpha = Math.min(1, ft.life);
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+
+        // Warm golden-hour vignette
+        const sunWash = ctx.createRadialGradient(vw * 0.82, vh * 0.14, 20, vw * 0.5, vh * 0.5, Math.max(vw, vh) * 0.85);
+        sunWash.addColorStop(0, 'rgba(255, 224, 165, 0.14)');
+        sunWash.addColorStop(0.55, 'rgba(255, 205, 130, 0.03)');
+        sunWash.addColorStop(1, 'rgba(10, 18, 16, 0.34)');
+        ctx.fillStyle = sunWash;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      syncHUD();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
