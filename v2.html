@@ -30,6 +30,40 @@
     const cam = { x: 0, y: 0 };
     const player = { x: 420, y: 420, speed: 170 };
     let target = null;
+    function loadSprite(src) {
+  const img = new Image();
+  const state = { img, ok: false };
+  img.onload = () => { state.ok = true; };
+  img.onerror = () => { state.ok = false; };
+  img.src = src;
+  return state;
+}
+
+const farmerSprite = loadSprite("assets/farmer_sheet.png");
+const villagersSprite = loadSprite("assets/villagers_sheet.png");
+
+function drawSheetFrame(sprite, x, y, cols, rows, col, row, size, bob = 0) {
+  if (!sprite.ok || !sprite.img.naturalWidth) return false;
+  const fw = sprite.img.naturalWidth / cols;
+  const fh = sprite.img.naturalHeight / rows;
+  ctx.drawImage(
+    sprite.img,
+    col * fw,
+    row * fh,
+    fw,
+    fh,
+    x - size / 2,
+    y - size + 6 + bob,
+    size,
+    size
+  );
+  return true;
+}
+    const farmerImg = new Image();
+let farmerReady = false;
+farmerImg.onload = () => { farmerReady = true; };
+farmerImg.onerror = () => { farmerReady = false; };
+farmerImg.src = "assets/farmer_sheet.png";
     let pulse = null;
 
     // 0 = rumput, 1 = jalan tanah, 2 = ladang, 3 = air
@@ -122,26 +156,18 @@
       }
 
       if (pulse) {
-        const age = (now - pulse.t) / 500;
-        if (age < 1) {
-          ctx.strokeStyle = `rgba(255,255,255,${1 - age})`;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(pulse.x, pulse.y, 8 + age * 18, 0, Math.PI * 2);
-          ctx.stroke();
-        } else {
-          pulse = null;
-        }
+        const bob = target ? Math.sin(now / 1000 * 14) * 2 : 0;
+      const frame = target ? Math.floor(now / 160) % 4 : 0;
+      if (farmerReady && farmerImg.naturalWidth) {
+        const fw = farmerImg.naturalWidth / 4;
+        const fh = farmerImg.naturalHeight / 4;
+        ctx.drawImage(farmerImg, frame * fw, 0, fw, fh, player.x - 24, player.y - 42 + bob, 48, 48);
+      } else {
+        ctx.fillStyle = "#fde047";
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, 12, 0, Math.PI * 2);
+        ctx.fill();
       }
-
-      ctx.strokeStyle = "#facc15";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(0, 0, worldW, worldH);
-
-      ctx.fillStyle = "#fde047";
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, 12, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
 
       hudEl.textContent = `cam=${cam.x|0},${cam.y|0} p=${player.x|0},${player.y|0}`;
