@@ -5,20 +5,36 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
   <title>Desa v2</title>
   <style>
-    html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#1f3b24}
+    html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#1f3b24;font-family:system-ui,-apple-system,sans-serif}
     canvas{display:block;width:100vw;height:100vh;touch-action:none}
-    #err{position:fixed;left:8px;right:8px;top:8px;z-index:20;display:none;background:#7f1d1d;color:#fff;font:12px/1.4 monospace;padding:8px;border-radius:6px;white-space:pre-wrap}
-    #hud{position:fixed;left:8px;bottom:8px;z-index:10;background:rgba(0,0,0,.65);color:#fff;font:12px monospace;padding:6px 8px;border-radius:6px;pointer-events:none}
+    #err{position:fixed;left:8px;right:8px;top:8px;z-index:30;display:none;background:#7f1d1d;color:#fff;font:12px/1.4 monospace;padding:8px;border-radius:6px;white-space:pre-wrap}
+    #hud{position:fixed;left:8px;bottom:8px;z-index:10;background:rgba(0,0,0,.72);color:#fff;font:12px/1.35 monospace;padding:6px 9px;border-radius:6px;pointer-events:none}
+    #bar{position:fixed;right:8px;bottom:8px;z-index:15;display:flex;gap:6px}
+    .btn{border:1px solid rgba(255,255,255,.22);background:rgba(15,23,42,.85);color:#f8fafc;font:12px monospace;padding:7px 10px;border-radius:6px;cursor:pointer}
+    .btn.active{background:#eab308;color:#0f172a;font-weight:700;border-color:#fef08a}
+    #dialog{position:fixed;left:8px;right:8px;top:8px;z-index:20;display:none;background:rgba(15,23,42,.92);color:#f8fafc;border:1px solid rgba(250,204,21,.6);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.4}
+    #dialog b{color:#fde047;display:block;margin-bottom:2px}
   </style>
 </head>
 <body>
   <div id="err"></div>
+  <div id="dialog"></div>
   <div id="hud">BOOT</div>
+  <div id="bar">
+    <button id="modeFarm" class="btn active" type="button">TANI</button>
+    <button id="modeFish" class="btn" type="button">PANCING</button>
+    <button id="btnReset" class="btn" type="button">RESET</button>
+  </div>
   <canvas id="game"></canvas>
   <script>
   (() => {
     const errEl = document.getElementById("err");
     const hudEl = document.getElementById("hud");
+    const dlgEl = document.getElementById("dialog");
+    const modeFarmBtn = document.getElementById("modeFarm");
+    const modeFishBtn = document.getElementById("modeFish");
+    const btnReset = document.getElementById("btnReset");
+
     const showErr = (msg) => {
       errEl.style.display = "block";
       errEl.textContent = msg;
@@ -31,15 +47,75 @@
 
     const TILE = 32, COLS = 50, ROWS = 45;
     const worldW = COLS * TILE, worldH = ROWS * TILE;
-    const cam = { x: 0, y: 0 };
-    const player = { x: 420, y: 420, speed: 170, row: 0 };
-    const npcs = [
-      { x: 520, y: 360, col: 0, row: 0, color: "#38bdf8" },
-      { x: 640, y: 460, col: 1, row: 0, color: "#fb7185" }
-    ];
+    const SAVE_KEY = "desa_v2_save_v1";
 
+    const cam = { x: 0, y: 0 };
+    const player = { x: 420, y: 420, speed: 175, row: 0 };
+
+    let toolMode = "farm"; // "farm" | "fish"
     let target = null;
     let pulse = null;
+    let dialogTimer = 0;
+    let fishCooldown = 0;
+
+    const stats = { coins: 20, crops: 0, fish: 0 };
+    const plots = new Map(); // key "c,r" -> { stage: 0..3, timer: number, cropType: number }
+
+    function saveGame() {
+      try {
+        const data = {
+          stats,
+          plots: Array.from(plots.entries())
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      } catch (_) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.stats) {
+          stats.coins = Number(data.stats.coins) || 20;
+          stats.crops = Number(data.stats.crops) || 0;
+          stats.fish = Number(data.stats.fish) || 0;
+        }
+        if (Array.isArray(data.plots)) {
+          plots.clear();
+          for (const [k, v] of data.plots) plots.set(k, v);
+        }
+      } catch (_) {}
+    }
+    loadGame();
+
+    function showDialog(speaker, text, sec = 4.5) {
+      dlgEl.innerHTML = `<b>${speaker}</b>${text}`;
+      dlgEl.style.display = "block";
+      dialogTimer = sec;
+    }
+
+    function setMode(mode) {
+      toolMode = mode;
+      modeFarmBtn.classList.toggle("active", mode === "farm");
+      modeFishBtn.classList.toggle("active", mode === "fish");
+      showDialog("Mode Alat", mode === "farm"
+        ? "Ketuk ladang untuk menanam, menyiram, atau memanen."
+        : "Ketuk kolam air di selatan untuk memancing ikan.", 2.5);
+    }
+    modeFarmBtn.addEventListener("click", () => setMode("farm"));
+    modeFishBtn.addEventListener("click", () => setMode("fish"));
+    btnReset.addEventListener("click", () => {
+      localStorage.removeItem(SAVE_KEY);
+      stats.coins = 20;
+      stats.crops = 0;
+      stats.fish = 0;
+      plots.clear();
+      player.x = 420;
+      player.y = 420;
+      target = null;
+      showDialog("Sistem", "Progress lokal direset ke awal.", 2.5);
+    });
 
     function loadSprite(src) {
       const img = new Image();
@@ -50,8 +126,43 @@
       return state;
     }
 
+    const envSprite = loadSprite("assets/environment_sheet.png");
     const farmerSprite = loadSprite("assets/farmer_sheet.png");
     const villagersSprite = loadSprite("assets/villagers_sheet.png");
+    const buildingsSprite = loadSprite("assets/buildings_sheet.png");
+
+    // Koordinat relatif (0..1) untuk environment_sheet.png (16:9 layout)
+    const ENV_RECTS = {
+      grassA: [0.02, 0.04, 0.055, 0.095],
+      grassB: [0.08, 0.04, 0.055, 0.095],
+      road:   [0.02, 0.42, 0.055, 0.095],
+      soil:   [0.34, 0.28, 0.145, 0.095],
+      water:  [0.05, 0.72, 0.08, 0.14],
+      seed:   [0.51, 0.05, 0.045, 0.095],
+      sprout: [0.64, 0.05, 0.045, 0.095],
+      ripe:   [0.76, 0.30, 0.045, 0.095],
+      treeA:  [0.81, 0.08, 0.065, 0.22],
+      treeB:  [0.87, 0.08, 0.065, 0.22],
+      fish:   [0.81, 0.62, 0.045, 0.06]
+    };
+
+    function drawRelRect(sprite, rect, dx, dy, dw, dh) {
+      if (!sprite.ok || !sprite.img.naturalWidth) return false;
+      const iw = sprite.img.naturalWidth;
+      const ih = sprite.img.naturalHeight;
+      ctx.drawImage(
+        sprite.img,
+        rect[0] * iw,
+        rect[1] * ih,
+        rect[2] * iw,
+        rect[3] * ih,
+        dx,
+        dy,
+        dw,
+        dh
+      );
+      return true;
+    }
 
     function drawSheetFrame(sprite, x, y, cols, rows, col, row, size, bob = 0) {
       if (!sprite.ok || !sprite.img.naturalWidth) return false;
@@ -80,28 +191,90 @@
       return 0;
     }
 
-    function drawTile(c, r, t) {
-      const x = c * TILE, y = r * TILE;
-      const type = getTile(c, r);
-      if (type === 0) {
-        ctx.fillStyle = (c + r) % 2 === 0 ? "#477a40" : "#40703a";
-      } else if (type === 1) {
-        ctx.fillStyle = "#c8a97e";
-      } else if (type === 2) {
-        ctx.fillStyle = "#7c532d";
-      } else {
-        const wave = Math.sin(t * 2.5 + c * 0.5 + r * 0.3) * 8;
-        ctx.fillStyle = `rgb(38, ${118 + wave}, 178)`;
-      }
-      ctx.fillRect(x, y, TILE, TILE);
+    function isFarmTile(c, r) {
+      return getTile(c, r) === 2;
+    }
 
-      if (type === 2) {
-        ctx.fillStyle = "#5c3b1e";
-        ctx.fillRect(x + 4, y + 10, TILE - 8, 4);
-        ctx.fillRect(x + 4, y + 22, TILE - 8, 4);
+    function isWaterTile(c, r) {
+      return getTile(c, r) === 3;
+    }
+
+    const buildings = [
+      { x: 260, y: 210, w: 150, h: 110, label: "Rumah Desa" },
+      { x: 780, y: 180, w: 140, h: 105, label: "Lumbung" }
+    ];
+
+    const trees = [
+      { x: 160, y: 260, kind: "treeA" },
+      { x: 640, y: 240, kind: "treeB" },
+      { x: 1050, y: 310, kind: "treeA" },
+      { x: 1220, y: 560, kind: "treeB" },
+      { x: 240, y: 950, kind: "treeA" }
+    ];
+
+    const npcs = [
+      { x: 520, y: 360, col: 0, row: 0, color: "#38bdf8", name: "Pak Budi", msg: "Ladang di barat dan tenggara siap ditanami. Ketuk petak ladang lalu panen!" },
+      { x: 640, y: 460, col: 1, row: 0, color: "#fb7185", name: "Bu Sari", msg: "Turun ke kolam di bagian bawah, pilih mode PANCING, lalu ketuk airnya." }
+    ];
+
+    const swimFish = [
+      { x: 320, y: 1260, dir: 1, speed: 34 },
+      { x: 760, y: 1320, dir: -1, speed: 28 },
+      { x: 1120, y: 1285, dir: 1, speed: 38 }
+    ];
+
+    function interactAtTile(c, r) {
+      const key = `${c},${r}`;
+      if (isFarmTile(c, r)) {
+        const cur = plots.get(key);
+        if (!cur) {
+          plots.set(key, { stage: 1, timer: 0, cropType: (c + r) % 3 });
+          saveGame();
+          showDialog("Ladang", "Bibit ditanam. Tunggu hingga siap panen.", 2.2);
+          return true;
+        }
+        if (cur.stage >= 3) {
+          plots.delete(key);
+          stats.crops += 1;
+          stats.coins += 12;
+          saveGame();
+          showDialog("Panen", "+1 hasil panen, +12 koin!", 2.2);
+          return true;
+        }
+        cur.timer += 3.5;
+        if (cur.timer >= 6) {
+          cur.stage = Math.min(3, cur.stage + 1);
+          cur.timer = 0;
+        }
+        saveGame();
+        showDialog("Siram", "Tanaman disiram agar tumbuh lebih cepat.", 1.8);
+        return true;
       }
-      ctx.strokeStyle = "rgba(255,255,255,.07)";
-      ctx.strokeRect(x, y, TILE, TILE);
+
+      if (isWaterTile(c, r) || toolMode === "fish") {
+        if (isWaterTile(c, r)) {
+          if (fishCooldown > 0) {
+            showDialog("Memancing", "Tunggu sebentar sebelum melempar kail lagi.", 1.6);
+            return true;
+          }
+          fishCooldown = 1.6;
+          stats.fish += 1;
+          stats.coins += 15;
+          saveGame();
+          showDialog("Tangkapan", "Dapat 1 ikan segar (+15 koin)!", 2.4);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function checkNpcDialog() {
+      for (const n of npcs) {
+        if (Math.hypot(player.x - n.x, player.y - n.y) < 58) {
+          showDialog(n.name, n.msg, 4.0);
+          return;
+        }
+      }
     }
 
     function resize() {
@@ -119,13 +292,89 @@
       const wy = Math.max(16, Math.min(worldH - 16, e.clientY - r.top + cam.y));
       target = { x: wx, y: wy };
       pulse = { x: wx, y: wy, t: performance.now() };
+
+      const c = Math.floor(wx / TILE);
+      const row = Math.floor(wy / TILE);
+      if (Math.hypot(player.x - wx, player.y - wy) < 92) {
+        interactAtTile(c, row);
+      }
     });
 
+    function drawTile(c, r, t) {
+      const x = c * TILE, y = r * TILE;
+      const type = getTile(c, r);
+
+      if (type === 0) {
+        const rect = (c + r) % 2 === 0 ? ENV_RECTS.grassA : ENV_RECTS.grassB;
+        if (!drawRelRect(envSprite, rect, x, y, TILE, TILE)) {
+          ctx.fillStyle = (c + r) % 2 === 0 ? "#477a40" : "#40703a";
+          ctx.fillRect(x, y, TILE, TILE);
+        }
+      } else if (type === 1) {
+        if (!drawRelRect(envSprite, ENV_RECTS.road, x, y, TILE, TILE)) {
+          ctx.fillStyle = "#c8a97e";
+          ctx.fillRect(x, y, TILE, TILE);
+        }
+      } else if (type === 2) {
+        if (!drawRelRect(envSprite, ENV_RECTS.soil, x, y, TILE, TILE)) {
+          ctx.fillStyle = "#7c532d";
+          ctx.fillRect(x, y, TILE, TILE);
+        }
+        const plot = plots.get(`${c},${r}`);
+        if (plot) {
+          const rect = plot.stage >= 3 ? ENV_RECTS.ripe : (plot.stage === 2 ? ENV_RECTS.sprout : ENV_RECTS.seed);
+          if (!drawRelRect(envSprite, rect, x + 3, y + 3, TILE - 6, TILE - 6)) {
+            ctx.fillStyle = plot.stage >= 3 ? "#facc15" : "#4ade80";
+            ctx.beginPath();
+            ctx.arc(x + TILE / 2, y + TILE / 2, 5 + plot.stage * 2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else {
+        const wave = Math.sin(t * 2.5 + c * 0.5 + r * 0.3) * 8;
+        ctx.fillStyle = `rgb(38, ${118 + wave}, 178)`;
+        ctx.fillRect(x, y, TILE, TILE);
+        drawRelRect(envSprite, ENV_RECTS.water, x, y, TILE, TILE);
+      }
+
+      ctx.strokeStyle = "rgba(255,255,255,.06)";
+      ctx.strokeRect(x, y, TILE, TILE);
+    }
+
     let last = performance.now();
+    let saveAccum = 0;
+
     function loop(now) {
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
+      const sec = now / 1000;
 
+      if (fishCooldown > 0) fishCooldown = Math.max(0, fishCooldown - dt);
+      if (dialogTimer > 0) {
+        dialogTimer -= dt;
+        if (dialogTimer <= 0) dlgEl.style.display = "none";
+      }
+
+      // Pertumbuhan tanaman otomatis
+      let plotChanged = false;
+      for (const [k, p] of plots.entries()) {
+        if (p.stage < 3) {
+          p.timer += dt;
+          if (p.timer >= 6) {
+            p.stage += 1;
+            p.timer = 0;
+            plotChanged = true;
+          }
+        }
+        if (k === undefined) break;
+      }
+      saveAccum += dt;
+      if (plotChanged && saveAccum > 2) {
+        saveAccum = 0;
+        saveGame();
+      }
+
+      // Gerak pemain
       let moving = false;
       if (target) {
         const dx = target.x - player.x;
@@ -136,15 +385,27 @@
           player.x += (dx / d) * player.speed * dt;
           player.y += (dy / d) * player.speed * dt;
           if (Math.abs(dx) > Math.abs(dy)) {
-            player.row = dx > 0 ? 2 : 1; // kanan / kiri
+            player.row = dx > 0 ? 2 : 1;
           } else {
-            player.row = dy > 0 ? 0 : 3; // bawah / atas
+            player.row = dy > 0 ? 0 : 3;
           }
         } else {
           target = null;
+          const c = Math.floor(player.x / TILE);
+          const r = Math.floor(player.y / TILE);
+          interactAtTile(c, r);
+          checkNpcDialog();
         }
       }
 
+      // Ikan berenang di kolam
+      for (const f of swimFish) {
+        f.x += f.dir * f.speed * dt;
+        if (f.x < 120) { f.x = 120; f.dir = 1; }
+        if (f.x > worldW - 120) { f.x = worldW - 120; f.dir = -1; }
+      }
+
+      // Kamera clamp X & Y
       const maxX = Math.max(0, worldW - innerWidth);
       const maxY = Math.max(0, worldH - innerHeight);
       const goalX = Math.max(0, Math.min(maxX, player.x - innerWidth / 2));
@@ -163,10 +424,20 @@
       ctx.save();
       ctx.translate(-cam.x, -cam.y);
 
-      const sec = now / 1000;
       for (let r = startR; r <= endR; r++) {
         for (let c = startC; c <= endC; c++) {
           drawTile(c, r, sec);
+        }
+      }
+
+      // Ikan kolam
+      for (const f of swimFish) {
+        const bobY = Math.sin(sec * 3 + f.x * 0.02) * 3;
+        if (!drawRelRect(envSprite, ENV_RECTS.fish, f.x - 14, f.y - 9 + bobY, 28, 18)) {
+          ctx.fillStyle = "#fb923c";
+          ctx.beginPath();
+          ctx.ellipse(f.x, f.y + bobY, 10, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
         }
       }
 
@@ -187,18 +458,39 @@
       ctx.lineWidth = 2;
       ctx.strokeRect(0, 0, worldW, worldH);
 
+      // Y-sort untuk bangunan, pohon, NPC, dan pemain
+      const drawables = [
+        ...buildings.map((b) => ({ kind: "bldg", y: b.y + b.h, data: b })),
+        ...trees.map((t) => ({ kind: "tree", y: t.y, data: t })),
+        ...npcs.map((n) => ({ kind: "npc", y: n.y, data: n })),
+        { kind: "player", y: player.y }
+      ].sort((a, b) => a.y - b.y);
+
       const bob = moving ? Math.sin(sec * 14) * 2 : 0;
       const frame = moving ? Math.floor(now / 160) % 4 : 0;
 
-      const drawList = [
-        ...npcs.map((n) => ({ type: "npc", y: n.y, data: n })),
-        { type: "player", y: player.y }
-      ].sort((a, b) => a.y - b.y);
-
-      for (const item of drawList) {
-        if (item.type === "npc") {
+      for (const item of drawables) {
+        if (item.kind === "bldg") {
+          const b = item.data;
+          if (!drawSheetFrame(buildingsSprite, b.x + b.w / 2, b.y + b.h, 2, 2, 0, 0, Math.max(b.w, b.h))) {
+            ctx.fillStyle = "#8b5e3c";
+            ctx.fillRect(b.x, b.y, b.w, b.h);
+          }
+          ctx.fillStyle = "rgba(0,0,0,.65)";
+          ctx.font = "11px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(b.label, b.x + b.w / 2, b.y - 6);
+        } else if (item.kind === "tree") {
+          const t = item.data;
+          if (!drawRelRect(envSprite, ENV_RECTS[t.kind], t.x - 32, t.y - 76, 64, 84)) {
+            ctx.fillStyle = "#166534";
+            ctx.beginPath();
+            ctx.arc(t.x, t.y - 24, 22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (item.kind === "npc") {
           const n = item.data;
-          if (!drawSheetFrame(villagersSprite, n.x, n.y, 4, 4, n.col, n.row, 44)) {
+          if (!drawSheetFrame(villagersSprite, n.x, n.y, 4, 4, n.col, n.row, 46)) {
             ctx.fillStyle = n.color;
             ctx.beginPath();
             ctx.arc(n.x, n.y, 11, 0, Math.PI * 2);
@@ -216,9 +508,12 @@
 
       ctx.restore();
 
-      const fStat = farmerSprite.ok ? "OK" : (farmerSprite.fail ? "ERR" : "LOAD");
-      const vStat = villagersSprite.ok ? "OK" : (villagersSprite.fail ? "ERR" : "LOAD");
-      hudEl.textContent = `cam=${cam.x|0},${cam.y|0} p=${player.x|0},${player.y|0} f=${fStat} v=${vStat}`;
+      const st = (s) => s.ok ? "OK" : (s.fail ? "ERR" : "LOAD");
+      hudEl.textContent =
+        `cam=${cam.x|0},${cam.y|0} p=${player.x|0},${player.y|0} ` +
+        `💰${stats.coins} 🌾${stats.crops} 🐟${stats.fish} ` +
+        `env=${st(envSprite)} f=${st(farmerSprite)} v=${st(villagersSprite)} b=${st(buildingsSprite)}`;
+
       requestAnimationFrame(loop);
     }
 
