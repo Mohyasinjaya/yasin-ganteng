@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Tes Karakter & Warga V2</title>
+  <style>
+    html, body { margin:0; height:100%; overflow:hidden; background:#4b7a42; touch-action:none; }
+    canvas { display:block; width:100%; height:100%; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+
+    function loadImg(src) {
+      return new Promise((res) => {
+        const img = new Image();
+        img.onload = () => res(img);
+        img.onerror = () => res(null);
+        img.src = src;
+      });
+    }
+
+    (async () => {
+      const farmerSheet = await loadImg("./farmer_sheet.png");
+      const villagersSheet = await loadImg("./villagers_sheet.png");
+
+      const player = { x: 200, y: 340, dir: 0, moving: false, speed: 150 };
+      const npcs = [
+        { name: "Pak Tua", row: 0, x: 140, y: 240 },
+        { name: "Bu Tani", row: 2, x: 280, y: 290 },
+        { name: "Nelayan", row: 4, x: 220, y: 440 }
+      ];
+
+      let target = null;
+      canvas.addEventListener("pointerdown", (e) => {
+        target = { x: e.clientX, y: e.clientY };
+      });
+
+      function resize() {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        canvas.width = innerWidth * dpr;
+        canvas.height = innerHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      resize();
+      addEventListener("resize", resize);
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min((now - last) / 1000, 0.05);
+        last = now;
+
+        player.moving = false;
+        if (target) {
+          const dx = target.x - player.x;
+          const dy = target.y - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 6) {
+            player.moving = true;
+            player.x += (dx / dist) * player.speed * dt;
+            player.y += (dy / dist) * player.speed * dt;
+            if (Math.abs(dx) > Math.abs(dy)) player.dir = dx < 0 ? 2 : 3;
+            else player.dir = dy < 0 ? 1 : 0;
+          } else {
+            target = null;
+          }
+        }
+
+        ctx.fillStyle = "#5b8c4c";
+        ctx.fillRect(0, 0, innerWidth, innerHeight);
+
+        const drawList = [
+          { y: player.y, fn: () => drawFarmer(now / 1000) },
+          ...npcs.map((n) => ({ y: n.y, fn: () => drawNpc(n, now / 1000) }))
+        ].sort((a, b) => a.y - b.y);
+
+        for (const item of drawList) item.fn();
+        requestAnimationFrame(loop);
+      }
+
+      function drawFarmer(t) {
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 4, 14, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (farmerSheet) {
+          const cols = 4, rows = 4;
+          const fw = farmerSheet.naturalWidth / cols;
+          const fh = farmerSheet.naturalHeight / rows;
+          const col = player.moving ? Math.floor(t * 8) % cols : 0;
+          const dw = fw * 0.24, dh = fh * 0.24;
+          ctx.drawImage(farmerSheet, col * fw, player.dir * fh, fw, fh, player.x - dw / 2, player.y - dh + 6, dw, dh);
+        }
+      }
+
+      function drawNpc(npc, t) {
+        ctx.fillStyle = "rgba(0,0,0,0.24)";
+        ctx.beginPath();
+        ctx.ellipse(npc.x, npc.y + 4, 13, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (villagersSheet) {
+          const cols = 6, rows = 6;
+          const fw = villagersSheet.naturalWidth / cols;
+          const fh = villagersSheet.naturalHeight / rows;
+          const col = Math.floor(t * 2) % 3;
+          const dw = fw * 0.34, dh = fh * 0.34;
+          ctx.drawImage(villagersSheet, col * fw, npc.row * fh, fw, fh, npc.x - dw / 2, npc.y - dh + 6, dw, dh);
+        }
+
+        ctx.font = "600 11px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(0,0,0,0.65)";
+        ctx.fillRect(npc.x - 28, npc.y - 62, 56, 16);
+        ctx.fillStyle = "#fff";
+        ctx.fillText(npc.name, npc.x, npc.y - 50);
+      }
+
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
