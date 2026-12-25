@@ -130,7 +130,67 @@
         ctx.fillText("Ketuk layar untuk jalan", 18, 66);
         ctx.restore();
       }
+const TILE_SIZE = 32;
+const MAP_COLS = 28;
+const MAP_ROWS = 48;
 
+const villageMap = Array.from({ length: MAP_ROWS }, (_, r) =>
+  Array.from({ length: MAP_COLS }, (_, c) => {
+    if (r >= 38 && c >= 16) return 3;
+    if (c === 12 || c === 13 || (r === 22 && c >= 6 && c <= 20)) return 1;
+    if (r >= 10 && r <= 17 && c >= 4 && c <= 10) return 2;
+    if (r >= 26 && r <= 33 && c >= 15 && c <= 22) return 2;
+    return 0;
+  })
+);
+
+function drawTile(ctx, type, x, y, col, row, tick) {
+  const hash = (col * 73856093) ^ (row * 19349663);
+  if (type === 0) {
+    ctx.fillStyle = (col + row) % 2 === 0 ? "#5f9848" : "#589042";
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    if ((hash & 7) === 0) {
+      ctx.fillStyle = "#77b259";
+      ctx.fillRect(x + 8, y + 10, 4, 4);
+      ctx.fillRect(x + 18, y + 20, 4, 4);
+    }
+  } else if (type === 1) {
+    ctx.fillStyle = "#c9a46b";
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.fillStyle = "#b58d54";
+    ctx.fillRect(x + ((hash & 3) * 6), y + 6, 6, 3);
+    ctx.fillRect(x + 14, y + 22, 8, 3);
+  } else if (type === 2) {
+    ctx.fillStyle = "#7c5836";
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.fillStyle = "#5c3e24";
+    for (let gy = 4; gy < TILE_SIZE; gy += 8) ctx.fillRect(x + 2, y + gy, TILE_SIZE - 4, 2);
+  } else {
+    const wave = Math.sin(tick * 0.05 + col + row) * 2;
+    ctx.fillStyle = "#3b7ea1";
+    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+    ctx.fillStyle = "#67b2d6";
+    ctx.fillRect(x + 6 + wave, y + 10, 12, 2);
+  }
+}
+
+function drawVillageTiles(ctx, camX, camY, viewW, viewH, tick = 0) {
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  const startCol = Math.max(0, Math.floor(camX / TILE_SIZE));
+  const endCol = Math.min(MAP_COLS - 1, Math.ceil((camX + viewW) / TILE_SIZE));
+  const startRow = Math.max(0, Math.floor(camY / TILE_SIZE));
+  const endRow = Math.min(MAP_ROWS - 1, Math.ceil((camY + viewH) / TILE_SIZE));
+
+  for (let r = startRow; r <= endRow; r++) {
+    for (let c = startCol; c <= endCol; c++) {
+      const sx = Math.floor(c * TILE_SIZE - camX);
+      const sy = Math.floor(r * TILE_SIZE - camY);
+      drawTile(ctx, villageMap[r][c], sx, sy, c, r, tick);
+    }
+  }
+  ctx.restore();
+                   }
       let last = performance.now();
       function loop(now) {
         const dt = Math.min((now - last) / 1000, 0.05);
@@ -152,8 +212,7 @@
           }
         }
 
-        ctx.fillStyle = "#5b8c4c";
-        ctx.fillRect(0, 0, innerWidth, innerHeight);
+        drawVillageTiles(ctx, 0, 0, innerWidth, innerHeight, now / 1000);
 
         const list = [
           { y: player.y, fn: () => drawFarmer(now / 1000) },
