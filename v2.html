@@ -14,7 +14,27 @@
   <script>
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
-
+window.addEventListener("error", (e) => {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "rgba(140, 0, 0, 0.92)";
+  ctx.fillRect(10, 10, innerWidth - 20, 96);
+  ctx.fillStyle = "#fff";
+  ctx.font = "12px monospace";
+  ctx.fillText("ERR: " + e.message, 18, 36);
+  ctx.fillText("LINE: " + e.lineno + ":" + e.colno, 18, 58);
+  ctx.restore();
+});
+window.addEventListener("unhandledrejection", (e) => {
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "rgba(140, 0, 0, 0.92)";
+  ctx.fillRect(10, 10, innerWidth - 20, 96);
+  ctx.fillStyle = "#fff";
+  ctx.font = "12px monospace";
+  ctx.fillText("PROMISE ERR: " + (e.reason && e.reason.message || e.reason), 18, 36);
+  ctx.restore();
+});
     const CANDIDATES = {
       farmer: [
         "./assets/farmer_sheet.png",
