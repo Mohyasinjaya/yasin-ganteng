@@ -211,50 +211,63 @@ function drawVillageTiles(ctx, camX, camY, viewW, viewH, tick = 0) {
     }
   }
   ctx.restore();
-                   }
-      let last = performance.now();
-      function loop(now) {
-        const dt = Math.min((now - last) / 1000, 0.05);
-        last = now;
-const worldW = MAP_COLS * TILE_SIZE;
-const worldH = MAP_ROWS * TILE_SIZE;
-const targetCamX = player.x - innerWidth / 2;
-const targetCamY = player.y - innerHeight / 2;
-const desiredX = Math.max(0, Math.min(Math.max(0, worldW - innerWidth), targetCamX));
-const desiredY = Math.max(0, Math.min(Math.max(0, worldH - innerHeight), targetCamY));
-cam.x += (desiredX - cam.x) * Math.min(1, dt * 8);
-cam.y += (desiredY - cam.y) * Math.min(1, dt * 8);
-        player.moving = false;
-        if (target) {
-          const dx = target.x - player.x;
-          const dy = target.y - player.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist > 6) {
-            player.moving = true;
-            player.x += (dx / dist) * player.speed * dt;
-            player.y += (dy / dist) * player.speed * dt;
-            if (Math.abs(dx) > Math.abs(dy)) player.dir = dx < 0 ? 2 : 3;
-            else player.dir = dy < 0 ? 1 : 0;
-          } else {
-            target = null;
-          }
-        }
+  }
+let last = performance.now();
+function loop(now) {
+  try {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
 
-        drawVillageTiles(ctx, cam.x, cam.y, innerWidth, innerHeight, now / 1000);
+    const worldW = MAP_COLS * TILE_SIZE;
+    const worldH = MAP_ROWS * TILE_SIZE;
+    const targetCamX = player.x - innerWidth / 2;
+    const targetCamY = player.y - innerHeight / 2;
+    const desiredX = Math.max(0, Math.min(Math.max(0, worldW - innerWidth), targetCamX));
+    const desiredY = Math.max(0, Math.min(Math.max(0, worldH - innerHeight), targetCamY));
+    cam.x += (desiredX - cam.x) * Math.min(1, dt * 8);
+    cam.y += (desiredY - cam.y) * Math.min(1, dt * 8);
 
-        const list = [
-          { y: player.y, fn: () => drawFarmer(now / 1000) },
-          ...npcs.map((n) => ({ y: n.y, fn: () => drawNpc(n, now / 1000) }))
-        ].sort((a, b) => a.y - b.y);
-
-        ctx.save();
-ctx.translate(-cam.x, -cam.y);
-for (const item of list) item.fn();
-ctx.restore();
+    player.moving = false;
+    if (target) {
+      const dx = target.x - player.x;
+      const dy = target.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 6) {
+        player.moving = true;
+        player.x += (dx / dist) * player.speed * dt;
+        player.y += (dy / dist) * player.speed * dt;
+        if (Math.abs(dx) > Math.abs(dy)) player.dir = dx < 0 ? 2 : 3;
+        else player.dir = dy < 0 ? 1 : 0;
+      } else {
+        target = null;
       }
+    }
 
-      requestAnimationFrame(loop);
-    })();
+    drawVillageTiles(ctx, cam.x, cam.y, innerWidth, innerHeight, now / 1000);
+
+    const list = [
+      { y: player.y, fn: () => drawFarmer(now / 1000) },
+      ...npcs.map((n) => ({ y: n.y, fn: () => drawNpc(n, now / 1000) }))
+    ].sort((a, b) => a.y - b.y);
+
+    ctx.save();
+    ctx.translate(-cam.x, -cam.y);
+    for (const item of list) item.fn();
+    ctx.restore();
+
+    drawDebug();
+  } catch (err) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = "#900";
+    ctx.fillRect(10, 10, innerWidth - 20, 80);
+    ctx.fillStyle = "#fff";
+    ctx.font = "12px monospace";
+    ctx.fillText("LOOP ERR: " + err.message, 18, 45);
+    ctx.restore();
+  }
+requestAnimationFrame(loop);
+})();
   </script>
 </body>
 </html>
