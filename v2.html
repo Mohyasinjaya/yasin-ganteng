@@ -62,15 +62,16 @@
 
       const player = { x: 190, y: 360, dir: 0, moving: false, speed: 150 };
       const npcs = [
-        { name: "Pak Tua", row: 0, x: 130, y: 250 },
-        { name: "Bu Tani", row: 2, x: 280, y: 300 },
-        { name: "Nelayan", row: 4, x: 210, y: 460 }
-      ];
+  { name: "Pak Tua", row: 0, x: 130, y: 210 },
+  { name: "Bu Tani", row: 2, x: 300, y: 240 },
+  { name: "Nelayan", row: 4, x: 520, y: 1120 },
+];
 
-      let target = null;
-      canvas.addEventListener("pointerdown", (e) => {
-        target = { x: e.clientX, y: e.clientY };
-      });
+      const cam = { x: 0, y: 0 };
+let target = null;
+canvas.addEventListener("pointerdown", (e) => {
+  target = { x: e.clientX + cam.x, y: e.clientY + cam.y };
+});
 
       function resize() {
         const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -195,7 +196,14 @@ function drawVillageTiles(ctx, camX, camY, viewW, viewH, tick = 0) {
       function loop(now) {
         const dt = Math.min((now - last) / 1000, 0.05);
         last = now;
-
+const worldW = MAP_COLS * TILE_SIZE;
+const worldH = MAP_ROWS * TILE_SIZE;
+const targetCamX = player.x - innerWidth / 2;
+const targetCamY = player.y - innerHeight / 2;
+const desiredX = Math.max(0, Math.min(Math.max(0, worldW - innerWidth), targetCamX));
+const desiredY = Math.max(0, Math.min(Math.max(0, worldH - innerHeight), targetCamY));
+cam.x += (desiredX - cam.x) * Math.min(1, dt * 8);
+cam.y += (desiredY - cam.y) * Math.min(1, dt * 8);
         player.moving = false;
         if (target) {
           const dx = target.x - player.x;
@@ -212,16 +220,17 @@ function drawVillageTiles(ctx, camX, camY, viewW, viewH, tick = 0) {
           }
         }
 
-        drawVillageTiles(ctx, 0, 0, innerWidth, innerHeight, now / 1000);
+        drawVillageTiles(ctx, cam.x, cam.y, innerWidth, innerHeight, now / 1000);
 
         const list = [
           { y: player.y, fn: () => drawFarmer(now / 1000) },
           ...npcs.map((n) => ({ y: n.y, fn: () => drawNpc(n, now / 1000) }))
         ].sort((a, b) => a.y - b.y);
 
-        for (const item of list) item.fn();
-        drawDebug();
-        requestAnimationFrame(loop);
+        ctx.save();
+ctx.translate(-cam.x, -cam.y);
+for (const item of list) item.fn();
+ctx.restore();
       }
 
       requestAnimationFrame(loop);
