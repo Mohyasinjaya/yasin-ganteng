@@ -161,9 +161,12 @@
   </div>
 
   <div id="auditModal">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong>Status Aset Pulau &amp; Karakter (assets/)</strong>
-      <button id="btnCloseAudit">Tutup</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <strong>Audit Aset (assets/)</strong>
+      <div style="display:flex;gap:6px;">
+        <button id="btnSpriteMode">Sprite: 3x4</button>
+        <button id="btnCloseAudit">Tutup</button>
+      </div>
     </div>
     <div id="auditSummary" style="margin-top:6px;"></div>
     <div class="audit-grid" id="auditGrid"></div>
@@ -180,9 +183,7 @@
         showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
       };
 
-      window.onerror = (msg, _src, line) => {
-        showToast('Err L' + line + ': ' + msg);
-      };
+      window.onerror = (msg, _src, line) => showToast('Err L' + line + ': ' + msg);
       window.addEventListener('unhandledrejection', (ev) => {
         showToast('Promise Err: ' + (ev.reason && ev.reason.message ? ev.reason.message : ev.reason));
       });
@@ -246,6 +247,7 @@
       let coins = Number(localStorage.getItem('dsku_coins')) || 500;
       let harvestCount = Number(localStorage.getItem('dsku_harvest')) || 0;
       let mode = 'farm';
+      let spriteMode = 'grid3x4'; // 'grid3x4' | 'full'
       let tapRing = null;
       let zoom = 1;
       let camX = 0;
@@ -327,31 +329,27 @@
           ctx.stroke();
         }
 
-        // Bayangan tipis di bawah karakter
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(player.x, player.y + 10, 14, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
         const sheet = images.get(TILES.player);
         if (sheet) {
-          const fw = Math.floor(sheet.naturalWidth / 3);
-          const fh = Math.floor(sheet.naturalHeight / 4);
-          const drawW = 48;
-          const drawH = Math.round(drawW * (fh / fw));
-          ctx.drawImage(
-            sheet,
-            player.frame * fw,
-            player.dir * fh,
-            fw,
-            fh,
-            Math.floor(player.x - drawW / 2),
-            Math.floor(player.y - drawH + 14),
-            drawW,
-            drawH
-          );
+          if (spriteMode === 'full') {
+            ctx.drawImage(sheet, Math.floor(player.x - 36), Math.floor(player.y - 72), 72, 72);
+          } else {
+            const fw = Math.floor(sheet.naturalWidth / 3);
+            const fh = Math.floor(sheet.naturalHeight / 4);
+            const drawW = 48;
+            const drawH = Math.round(drawW * (fh / fw));
+            ctx.drawImage(
+              sheet,
+              player.frame * fw,
+              player.dir * fh,
+              fw,
+              fh,
+              Math.floor(player.x - drawW / 2),
+              Math.floor(player.y - drawH + 14),
+              drawW,
+              drawH
+            );
+          }
         } else {
           ctx.fillStyle = '#f59e0b';
           ctx.beginPath();
@@ -487,6 +485,13 @@
       document.getElementById('toolInspect').addEventListener('click', () => setMode('inspect', 'toolInspect'));
 
       const modal = document.getElementById('auditModal');
+      const btnSpriteMode = document.getElementById('btnSpriteMode');
+      btnSpriteMode.addEventListener('click', () => {
+        spriteMode = spriteMode === 'grid3x4' ? 'full' : 'grid3x4';
+        btnSpriteMode.textContent = spriteMode === 'grid3x4' ? 'Sprite: 3x4' : 'Sprite: Utuh';
+        showToast(spriteMode === 'grid3x4' ? 'Mode potong 3x4' : 'Mode gambar utuh');
+      });
+
       document.getElementById('btnAudit').addEventListener('click', () => {
         const entries = [...statusMap.entries()];
         const okCount = entries.filter(([, v]) => v.ok).length;
