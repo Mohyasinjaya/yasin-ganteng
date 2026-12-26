@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Desa Bersama Ayah & Ibuk — Pulau v2</title>
+  <title>Desa Bersama Ayah &amp; Ibuk - Pulau v2</title>
   <style>
     :root {
       --bg: #0c4a6e;
@@ -21,57 +21,121 @@
       -webkit-touch-callout: none;
     }
     html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: var(--bg); color: var(--text);
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
       font-family: system-ui, -apple-system, sans-serif;
-      overflow: hidden; touch-action: none;
+      overflow: hidden;
+      touch-action: none;
     }
     #game {
-      width: 100vw; height: 100vh; display: block;
+      width: 100vw;
+      height: 100vh;
+      display: block;
       image-rendering: pixelated;
     }
     .hud {
-      position: fixed; top: 10px; left: 10px; right: 10px;
-      display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between;
-      pointer-events: none; z-index: 10;
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
     }
     .pill {
-      pointer-events: auto; background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 6px 10px; font-size: 12px;
-      display: flex; align-items: center; gap: 8px; backdrop-filter: blur(6px);
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(6px);
     }
     button {
-      background: #1e293b; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
     }
-    button.active { background: #14532d; border-color: var(--accent); }
+    button.active {
+      background: #14532d;
+      border-color: var(--accent);
+    }
     .actions {
-      position: fixed; right: 14px; bottom: 14px; z-index: 10;
-      display: flex; flex-direction: column; gap: 8px;
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .actions button {
-      padding: 12px 16px; border-radius: 14px; font-weight: 700;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 700;
       background: rgba(15, 23, 42, 0.92);
     }
     .toast {
-      position: fixed; left: 50%; top: 64px; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border);
-      padding: 6px 14px; border-radius: 999px; font-size: 12px;
-      opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 20;
+      position: fixed;
+      left: 50%;
+      top: 64px;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      max-width: 92vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 20;
     }
     .toast.show { opacity: 1; }
     #auditModal {
-      display: none; position: fixed; inset: 12px; z-index: 30;
-      background: #0b1220; border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px; overflow: auto; font-size: 12px;
+      display: none;
+      position: fixed;
+      inset: 12px;
+      z-index: 30;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      overflow: auto;
+      font-size: 12px;
     }
     #auditModal.open { display: block; }
     .audit-grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 8px; margin-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
     }
-    .audit-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: #111b2e; }
-    .ok { color: var(--accent); } .fail { color: var(--err); }
+    .audit-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #11182e;
+    }
+    .ok { color: var(--accent); }
+    .fail { color: var(--err); }
   </style>
 </head>
 <body>
@@ -82,7 +146,7 @@
     <div class="pill">
       <span>Koin: <strong id="hudCoins">500</strong></span>
       <span>Panen: <strong id="hudHarvest">0</strong></span>
-      <span id="hudAsset">Tile: 0/4</span>
+      <span id="hudAsset">Aset: 0/5</span>
     </div>
     <div class="pill">
       <button id="toolFarm" class="active">Tani</button>
@@ -98,7 +162,7 @@
 
   <div id="auditModal">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong>Status 4 Tile Pulau (assets/)</strong>
+      <strong>Status Aset Pulau &amp; Karakter (assets/)</strong>
       <button id="btnCloseAudit">Tutup</button>
     </div>
     <div id="auditSummary" style="margin-top:6px;"></div>
@@ -107,86 +171,93 @@
 
   <script>
     (() => {
-      const ASSET_BASE = new URL('./assets/', window.location.href).href;
+      const toastEl = document.getElementById('toast');
+      const showToast = (msg) => {
+        if (!toastEl) return;
+        toastEl.textContent = String(msg);
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      };
 
+      window.onerror = (msg, _src, line) => {
+        showToast('Err L' + line + ': ' + msg);
+      };
+      window.addEventListener('unhandledrejection', (ev) => {
+        showToast('Promise Err: ' + (ev.reason && ev.reason.message ? ev.reason.message : ev.reason));
+      });
+
+      const ASSET_BASE = new URL('./assets/', window.location.href).href;
       const TILES = {
-  tl: 'tile_pulau_1_kiri_atas.png',
-  tr: 'tile_pulau_2_kanan_atas.png',
-  bl: 'tile_pulau_3_kiri_bawah.png',
-  br: 'tile_pulau_4_kanan_bawah.png',
-  player: 'yasin_walk_sheet.png'
-};
+        tl: 'tile_pulau_1_kiri_atas.png',
+        tr: 'tile_pulau_2_kanan_atas.png',
+        bl: 'tile_pulau_3_kiri_bawah.png',
+        br: 'tile_pulau_4_kanan_bawah.png',
+        player: 'yasin_walk_sheet.png'
+      };
       const TILE_FILES = Object.values(TILES);
 
-      // Ukuran dunia logis pulau utuh (2x2 kuadran -> 1024x1024)
       const WORLD_W = 1024;
       const WORLD_H = 1024;
       const GRID = 16;
-      const CELL = WORLD_W / GRID; // 64px
+      const CELL = WORLD_W / GRID;
 
       const images = new Map();
       const statusMap = new Map();
 
       function loadTiles() {
-        return Promise.all(TILE_FILES.map((file) => new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => {
-            if (img.naturalWidth > 0) {
-              images.set(file, img);
-              statusMap.set(file, { ok: true, w: img.naturalWidth, h: img.naturalHeight });
-            } else {
-              statusMap.set(file, { ok: false, reason: 'empty' });
-            }
-            resolve();
-          };
-          img.onerror = () => {
-            statusMap.set(file, { ok: false, reason: '404' });
-            resolve();
-          };
-          img.src = ASSET_BASE + encodeURIComponent(file);
-        })));
+        return Promise.all(
+          TILE_FILES.map((file) => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                images.set(file, img);
+                statusMap.set(file, { ok: true, w: img.naturalWidth, h: img.naturalHeight });
+              } else {
+                statusMap.set(file, { ok: false, reason: 'empty' });
+              }
+              resolve();
+            };
+            img.onerror = () => {
+              statusMap.set(file, { ok: false, reason: '404' });
+              resolve();
+            };
+            img.src = ASSET_BASE + encodeURIComponent(file);
+          }))
+        );
       }
 
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
 
       const player = {
-  x: WORLD_W * 0.5,
-  y: WORLD_H * 0.52,
-  targetX: null,
-  targetY: null,
-  speed: 220,
-  radius: 14,
-  dir: 0,
-  frame: 1,
-  anim: 0
-};
+        x: WORLD_W * 0.5,
+        y: WORLD_H * 0.52,
+        targetX: null,
+        targetY: null,
+        speed: 220,
+        radius: 14,
+        dir: 0,
+        frame: 1,
+        anim: 0
+      };
 
-      const plots = new Map(); // "gx,gy" -> { state: 'planted' | 'ready', timer: number }
-      let coins = Number(localStorage.getItem('dsku_coins') || 500);
-      let harvestCount = Number(localStorage.getItem('dsku_harvest') || 0);
+      const plots = new Map();
+      let coins = Number(localStorage.getItem('dsku_coins')) || 500;
+      let harvestCount = Number(localStorage.getItem('dsku_harvest')) || 0;
       let mode = 'farm';
       let tapRing = null;
       let zoom = 1;
       let camX = 0;
       let camY = 0;
 
-      const toastEl = document.getElementById('toast');
-      const showToast = (msg) => {
-        toastEl.textContent = msg;
-        toastEl.classList.add('show');
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1600);
-      };
-window.onerror = (msg, src, line) => showToast('Err L' + line + ': ' + msg);
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(window.innerWidth * dpr);
-        canvas.height = Math.floor(window.innerHeight * dpr);
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.imageSmoothingEnabled = false;
 
-        // Zoom nyaman di layar HP potret maupun lanskap
         const vw = window.innerWidth;
         const vh = window.innerHeight;
         zoom = Math.max(0.85, Math.min(1.6, Math.max(vw / 560, vh / 920)));
@@ -208,9 +279,9 @@ window.onerror = (msg, src, line) => showToast('Err L' + line + ': ' + msg);
         const hw = Math.floor(WORLD_W / 2);
         const hh = Math.floor(WORLD_H / 2);
         const quads = [
-          { file: TILES.tl, x: 0,  y: 0,  w: hw,           h: hh },
-          { file: TILES.tr, x: hw, y: 0,  w: WORLD_W - hw, h: hh },
-          { file: TILES.bl, x: 0,  y: hh, w: hw,           h: WORLD_H - hh },
+          { file: TILES.tl, x: 0, y: 0, w: hw, h: hh },
+          { file: TILES.tr, x: hw, y: 0, w: WORLD_W - hw, h: hh },
+          { file: TILES.bl, x: 0, y: hh, w: hw, h: WORLD_H - hh },
           { file: TILES.br, x: hw, y: hh, w: WORLD_W - hw, h: WORLD_H - hh }
         ];
 
@@ -218,7 +289,7 @@ window.onerror = (msg, src, line) => showToast('Err L' + line + ': ' + msg);
           const img = images.get(q.file);
           const dx = Math.floor(q.x);
           const dy = Math.floor(q.y);
-          const dw = Math.ceil(q.w) + 1; // cegah celah subpixel antar tile
+          const dw = Math.ceil(q.w) + 1;
           const dh = Math.ceil(q.h) + 1;
           if (img) {
             ctx.drawImage(img, dx, dy, dw, dh);
@@ -231,7 +302,6 @@ window.onerror = (msg, src, line) => showToast('Err L' + line + ': ' + msg);
           }
         }
 
-        // Petak tanaman interaktif
         for (const [key, plot] of plots.entries()) {
           const [gx, gy] = key.split(',').map(Number);
           const px = gx * CELL;
@@ -248,7 +318,6 @@ window.onerror = (msg, src, line) => showToast('Err L' + line + ': ' + msg);
           ctx.fill();
         }
 
-        // Indikator tap-to-move
         if (tapRing && now - tapRing.t < 650) {
           const p = (now - tapRing.t) / 650;
           ctx.strokeStyle = `rgba(250, 204, 21, ${1 - p})`;
@@ -258,30 +327,38 @@ window.onerror = (msg, src, line) => showToast('Err L' + line + ': ' + msg);
           ctx.stroke();
         }
 
-        // Marker pemain (touchscreen-friendly)
+        // Bayangan tipis di bawah karakter
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 10, 14, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
         const sheet = images.get(TILES.player);
-if (sheet) {
-  const fw = Math.floor(sheet.naturalWidth / 3);
-  const fh = Math.floor(sheet.naturalHeight / 4);
-  const drawW = 48;
-  const drawH = Math.round(drawW * (fh / fw));
-  ctx.drawImage(
-    sheet,
-    player.frame * fw,
-    player.dir * fh,
-    fw,
-    fh,
-    Math.floor(player.x - drawW / 2),
-    Math.floor(player.y - drawH + 14),
-    drawW,
-    drawH
-  );
-} else {
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath();
-  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-  ctx.fill();
-}
+        if (sheet) {
+          const fw = Math.floor(sheet.naturalWidth / 3);
+          const fh = Math.floor(sheet.naturalHeight / 4);
+          const drawW = 48;
+          const drawH = Math.round(drawW * (fh / fw));
+          ctx.drawImage(
+            sheet,
+            player.frame * fw,
+            player.dir * fh,
+            fw,
+            fh,
+            Math.floor(player.x - drawW / 2),
+            Math.floor(player.y - drawH + 14),
+            drawW,
+            drawH
+          );
+        } else {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
       function render(now) {
         updateCamera();
@@ -318,20 +395,22 @@ if (sheet) {
             player.y += (dy / dist) * step;
           }
         }
-const moving = player.targetX !== null && player.targetY !== null;
-if (moving) {
-  const dx = player.targetX - player.x;
-  const dy = player.targetY - player.y;
-  player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
-  player.anim += dt;
-  if (player.anim > 0.14) {
-    player.frame = (player.frame + 1) % 3;
-    player.anim = 0;
-  }
-} else {
-  player.frame = 1;
-  player.anim = 0;
-}
+
+        const moving = player.targetX !== null && player.targetY !== null;
+        if (moving) {
+          const dx = player.targetX - player.x;
+          const dy = player.targetY - player.y;
+          player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
+          player.anim += dt;
+          if (player.anim > 0.14) {
+            player.frame = (player.frame + 1) % 3;
+            player.anim = 0;
+          }
+        } else {
+          player.frame = 1;
+          player.anim = 0;
+        }
+
         for (const plot of plots.values()) {
           if (plot.state === 'planted') {
             plot.timer -= dt;
@@ -353,7 +432,6 @@ if (moving) {
           showToast(existing ? (existing.state === 'ready' ? 'Siap panen!' : 'Sedang tumbuh...') : `Petak (${gx},${gy})`);
           return;
         }
-
         if (existing && existing.state === 'ready') {
           plots.delete(key);
           coins += 40;
@@ -363,7 +441,6 @@ if (moving) {
           showToast('Panen +40 koin');
           return;
         }
-
         if (!existing) {
           if (coins < 15) {
             showToast('Koin kurang (butuh 15)');
@@ -413,11 +490,11 @@ if (moving) {
       document.getElementById('btnAudit').addEventListener('click', () => {
         const entries = [...statusMap.entries()];
         const okCount = entries.filter(([, v]) => v.ok).length;
-        document.getElementById('auditSummary').textContent = `Tile OK: ${okCount}/${entries.length}`;
+        document.getElementById('auditSummary').textContent = `Aset OK: ${okCount}/${entries.length}`;
         document.getElementById('auditGrid').innerHTML = entries.map(([name, s]) => `
           <div class="audit-item">
             <div><strong>${name}</strong></div>
-            <div class="${s.ok ? 'ok' : 'fail'}">${s.ok ? `OK (${s.w}×${s.h})` : `FAIL (${s.reason})`}</div>
+            <div class="${s.ok ? 'ok' : 'fail'}">${s.ok ? `OK (${s.w}x${s.h})` : `FAIL (${s.reason})`}</div>
           </div>
         `).join('');
         modal.classList.add('open');
@@ -426,7 +503,7 @@ if (moving) {
 
       loadTiles().then(() => {
         const okCount = [...statusMap.values()].filter((v) => v.ok).length;
-        document.getElementById('hudAsset').textContent = `Tile: ${okCount}/${TILE_FILES.length}`;
+        document.getElementById('hudAsset').textContent = `Aset: ${okCount}/${TILE_FILES.length}`;
         requestAnimationFrame(loop);
       });
     })();
