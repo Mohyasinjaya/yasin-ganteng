@@ -7,7 +7,7 @@
   <style>
     :root {
       --bg: #0c4a6e;
-      --panel: rgba(15, 23, 42, 0.86);
+      --panel: rgba(15, 23, 42, 0.88);
       --border: rgba(255, 255, 255, 0.2);
       --text: #f8fafc;
       --accent: #22c55e;
@@ -146,7 +146,7 @@
     <div class="pill">
       <span>Koin: <strong id="hudCoins">500</strong></span>
       <span>Panen: <strong id="hudHarvest">0</strong></span>
-      <span id="hudAsset">Aset: 0/5</span>
+      <span id="hudAsset">Aset: 0/6</span>
     </div>
     <div class="pill">
       <button id="toolFarm" class="active">Tani</button>
@@ -161,10 +161,11 @@
   </div>
 
   <div id="auditModal">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
       <strong>Audit Aset (assets/)</strong>
       <div style="display:flex;gap:6px;">
         <button id="btnSpriteMode">Sprite: 3x4</button>
+        <button id="btnBgMode">BG: Clean</button>
         <button id="btnCloseAudit">Tutup</button>
       </div>
     </div>
@@ -185,18 +186,20 @@
 
       window.onerror = (msg, _src, line) => showToast('Err L' + line + ': ' + msg);
       window.addEventListener('unhandledrejection', (ev) => {
-        showToast('Promise Err: ' + (ev.reason && ev.reason.message ? ev.reason.message : ev.reason));
+        const reason = ev && ev.reason;
+        showToast('Promise Err: ' + (reason && reason.message ? reason.message : reason));
       });
 
       const ASSET_BASE = new URL('./assets/', window.location.href).href;
-      const TILES = {
-        tl: 'tile_pulau_1_kiri_atas.png',
-        tr: 'tile_pulau_2_kanan_atas.png',
-        bl: 'tile_pulau_3_kiri_bawah.png',
-        br: 'tile_pulau_4_kanan_bawah.png',
-        player: 'yasin_walk_sheet.png'
-      };
-      const TILE_FILES = Object.values(TILES);
+      const MAP_LAYERS = [
+        'tile_yasin_dasar_5.png',
+        'tile_yasin_dasar_4.png',
+        'tile_yasin_dasar_3.png',
+        'tile_yasin_dasar_2.png',
+        'tile_yasin_dasar_1.png'
+      ];
+      const PLAYER_FILE = 'yasin_walk_sheet.png';
+      const ALL_FILES = [...MAP_LAYERS, PLAYER_FILE];
 
       const WORLD_W = 1024;
       const WORLD_H = 1024;
@@ -205,15 +208,70 @@
 
       const images = new Map();
       const statusMap = new Map();
+      let cleanPlayerCanvas = null;
 
-      function loadTiles() {
+      function buildCleanSprite(img) {
+        try {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          const sctx = c.getContext('2d');
+          sctx.drawImage(img, 0, 0);
+          const data = sctx.getImageData(0, 0, c.width, c.height);
+          const px = data.data;
+          const w = c.width;
+          const h = c.height;
+          const seen = new Uint8Array(w * h);
+          const q = [];
+
+          const isBg = (idx) => {
+            const i = idx * 4;
+            const r = px[i];
+            const g = px[i + 1];
+            const b = px[i + 2];
+            const a = px[i + 3];
+            if (a === 0) return true;
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+            return minC > 210 && (maxC - minC) < 24;
+          };
+
+          for (let x = 0; x < w; x++) {
+            q.push(x, (h - 1) * w + x);
+          }
+          for (let y = 0; y < h; y++) {
+            q.push(y * w, y * w + (w - 1));
+          }
+
+          while (q.length) {
+            const idx = q.pop();
+            if (seen[idx] || !isBg(idx)) continue;
+            seen[idx] = 1;
+            px[idx * 4 + 3] = 0;
+            const x = idx % w;
+            const y = (idx / w) | 0;
+            if (x > 0) q.push(idx - 1);
+            if (x < w - 1) q.push(idx + 1);
+            if (y > 0) q.push(idx - w);
+            if (y < h - 1) q.push(idx + w);
+          }
+
+          sctx.putImageData(data, 0, 0);
+          return c;
+        } catch (_e) {
+          return null;
+        }
+      }
+
+      function loadAssets() {
         return Promise.all(
-          TILE_FILES.map((file) => new Promise((resolve) => {
+          ALL_FILES.map((file) => new Promise((resolve) => {
             const img = new Image();
             img.onload = () => {
               if (img.naturalWidth > 0 && img.naturalHeight > 0) {
                 images.set(file, img);
                 statusMap.set(file, { ok: true, w: img.naturalWidth, h: img.naturalHeight });
+                if (file === PLAYER_FILE) cleanPlayerCanvas = buildCleanSprite(img);
               } else {
                 statusMap.set(file, { ok: false, reason: 'empty' });
               }
@@ -228,15 +286,23 @@
         );
       }
 
+      function getActiveMapImage() {
+        for (const file of MAP_LAYERS) {
+          const img = images.get(file);
+          if (img) return img;
+        }
+        return null;
+      }
+
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
 
       const player = {
         x: WORLD_W * 0.5,
-        y: WORLD_H * 0.52,
+        y: WORLD_H * 0.62,
         targetX: null,
         targetY: null,
-        speed: 220,
+        speed: 210,
         radius: 14,
         dir: 0,
         frame: 1,
@@ -247,7 +313,8 @@
       let coins = Number(localStorage.getItem('dsku_coins')) || 500;
       let harvestCount = Number(localStorage.getItem('dsku_harvest')) || 0;
       let mode = 'farm';
-      let spriteMode = 'grid3x4'; // 'grid3x4' | 'full'
+      let spriteMode = 'grid3x4';
+      let cleanBg = true;
       let tapRing = null;
       let zoom = 1;
       let camX = 0;
@@ -277,47 +344,31 @@
         else camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
       }
 
-      function drawIslandQuad(now) {
-        const hw = Math.floor(WORLD_W / 2);
-        const hh = Math.floor(WORLD_H / 2);
-        const quads = [
-          { file: TILES.tl, x: 0, y: 0, w: hw, h: hh },
-          { file: TILES.tr, x: hw, y: 0, w: WORLD_W - hw, h: hh },
-          { file: TILES.bl, x: 0, y: hh, w: hw, h: WORLD_H - hh },
-          { file: TILES.br, x: hw, y: hh, w: WORLD_W - hw, h: WORLD_H - hh }
-        ];
-
-        for (const q of quads) {
-          const img = images.get(q.file);
-          const dx = Math.floor(q.x);
-          const dy = Math.floor(q.y);
-          const dw = Math.ceil(q.w) + 1;
-          const dh = Math.ceil(q.h) + 1;
-          if (img) {
-            ctx.drawImage(img, dx, dy, dw, dh);
-          } else {
-            ctx.fillStyle = '#1d6fa5';
-            ctx.fillRect(dx, dy, dw, dh);
-            ctx.fillStyle = '#fff';
-            ctx.font = '14px system-ui';
-            ctx.fillText(q.file, dx + 12, dy + 28);
-          }
+      function drawWorld(now) {
+        const mapImg = getActiveMapImage();
+        if (mapImg) {
+          ctx.drawImage(mapImg, 0, 0, WORLD_W, WORLD_H);
+        } else {
+          ctx.fillStyle = '#1d6fa5';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
         }
 
         for (const [key, plot] of plots.entries()) {
           const [gx, gy] = key.split(',').map(Number);
           const px = gx * CELL;
           const py = gy * CELL;
-          ctx.fillStyle = plot.state === 'ready' ? 'rgba(250, 204, 21, 0.35)' : 'rgba(34, 197, 94, 0.28)';
-          ctx.fillRect(px + 8, py + 8, CELL - 16, CELL - 16);
-          ctx.strokeStyle = plot.state === 'ready' ? '#facc15' : '#4ade80';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(px + 8, py + 8, CELL - 16, CELL - 16);
+          const ready = plot.state === 'ready';
 
-          ctx.beginPath();
-          ctx.arc(px + CELL / 2, py + CELL / 2, plot.state === 'ready' ? 12 : 7, 0, Math.PI * 2);
-          ctx.fillStyle = plot.state === 'ready' ? '#eab308' : '#22c55e';
-          ctx.fill();
+          ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.34)' : 'rgba(34, 197, 94, 0.25)';
+          ctx.fillRect(px + 6, py + 6, CELL - 12, CELL - 12);
+          ctx.strokeStyle = ready ? '#facc15' : '#4ade80';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 6, py + 6, CELL - 12, CELL - 12);
+
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 12px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(ready ? 'PANEN' : `${Math.max(1, Math.ceil(plot.timer))}s`, px + CELL / 2, py + CELL / 2 + 4);
         }
 
         if (tapRing && now - tapRing.t < 650) {
@@ -329,15 +380,23 @@
           ctx.stroke();
         }
 
-        const sheet = images.get(TILES.player);
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 10, 14, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const rawSheet = images.get(PLAYER_FILE);
+        const sheet = cleanBg && cleanPlayerCanvas ? cleanPlayerCanvas : rawSheet;
         if (sheet) {
           if (spriteMode === 'full') {
             ctx.drawImage(sheet, Math.floor(player.x - 36), Math.floor(player.y - 72), 72, 72);
           } else {
-            const fw = Math.floor(sheet.naturalWidth / 3);
-            const fh = Math.floor(sheet.naturalHeight / 4);
+            const fw = Math.floor(sheet.width / 3);
+            const fh = Math.floor(sheet.height / 4);
             const drawW = 48;
-            const drawH = Math.round(drawW * (fh / fw));
+            const drawH = Math.round(drawW * (fh / Math.max(1, fw)));
             ctx.drawImage(
               sheet,
               player.frame * fw,
@@ -366,7 +425,7 @@
         ctx.save();
         ctx.scale(zoom, zoom);
         ctx.translate(-Math.floor(camX), -Math.floor(camY));
-        drawIslandQuad(now);
+        drawWorld(now);
         ctx.restore();
 
         document.getElementById('hudCoins').textContent = String(coins);
@@ -378,6 +437,7 @@
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
 
+        let moving = false;
         if (player.targetX !== null && player.targetY !== null) {
           const dx = player.targetX - player.x;
           const dy = player.targetY - player.y;
@@ -388,17 +448,15 @@
             player.targetX = null;
             player.targetY = null;
           } else {
+            moving = true;
             const step = Math.min(dist, player.speed * dt);
             player.x += (dx / dist) * step;
             player.y += (dy / dist) * step;
+            player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
           }
         }
 
-        const moving = player.targetX !== null && player.targetY !== null;
         if (moving) {
-          const dx = player.targetX - player.x;
-          const dy = player.targetY - player.y;
-          player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
           player.anim += dt;
           if (player.anim > 0.14) {
             player.frame = (player.frame + 1) % 3;
@@ -412,7 +470,10 @@
         for (const plot of plots.values()) {
           if (plot.state === 'planted') {
             plot.timer -= dt;
-            if (plot.timer <= 0) plot.state = 'ready';
+            if (plot.timer <= 0) {
+              plot.timer = 0;
+              plot.state = 'ready';
+            }
           }
         }
 
@@ -427,7 +488,7 @@
         const existing = plots.get(key);
 
         if (mode === 'inspect') {
-          showToast(existing ? (existing.state === 'ready' ? 'Siap panen!' : 'Sedang tumbuh...') : `Petak (${gx},${gy})`);
+          showToast(existing ? (existing.state === 'ready' ? 'Siap panen!' : `Tumbuh ${Math.ceil(existing.timer)}s`) : `Petak (${gx},${gy})`);
           return;
         }
         if (existing && existing.state === 'ready') {
@@ -486,10 +547,15 @@
 
       const modal = document.getElementById('auditModal');
       const btnSpriteMode = document.getElementById('btnSpriteMode');
+      const btnBgMode = document.getElementById('btnBgMode');
+
       btnSpriteMode.addEventListener('click', () => {
         spriteMode = spriteMode === 'grid3x4' ? 'full' : 'grid3x4';
         btnSpriteMode.textContent = spriteMode === 'grid3x4' ? 'Sprite: 3x4' : 'Sprite: Utuh';
-        showToast(spriteMode === 'grid3x4' ? 'Mode potong 3x4' : 'Mode gambar utuh');
+      });
+      btnBgMode.addEventListener('click', () => {
+        cleanBg = !cleanBg;
+        btnBgMode.textContent = cleanBg ? 'BG: Clean' : 'BG: Raw';
       });
 
       document.getElementById('btnAudit').addEventListener('click', () => {
@@ -506,9 +572,9 @@
       });
       document.getElementById('btnCloseAudit').addEventListener('click', () => modal.classList.remove('open'));
 
-      loadTiles().then(() => {
+      loadAssets().then(() => {
         const okCount = [...statusMap.values()].filter((v) => v.ok).length;
-        document.getElementById('hudAsset').textContent = `Aset: ${okCount}/${TILE_FILES.length}`;
+        document.getElementById('hudAsset').textContent = `Aset: ${okCount}/${ALL_FILES.length}`;
         requestAnimationFrame(loop);
       });
     })();
