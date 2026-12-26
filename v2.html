@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Desa Bersama Ayah & Ibuk — v2</title>
+  <title>Desa Bersama Ayah & Ibuk — Pulau v2</title>
   <style>
     :root {
-      --bg: #0f172a;
+      --bg: #0c4a6e;
       --panel: rgba(15, 23, 42, 0.86);
-      --border: rgba(255, 255, 255, 0.18);
+      --border: rgba(255, 255, 255, 0.2);
       --text: #f8fafc;
       --accent: #22c55e;
       --err: #ef4444;
@@ -26,7 +26,10 @@
       font-family: system-ui, -apple-system, sans-serif;
       overflow: hidden; touch-action: none;
     }
-    #game { width: 100vw; height: 100vh; display: block; image-rendering: pixelated; }
+    #game {
+      width: 100vw; height: 100vh; display: block;
+      image-rendering: pixelated;
+    }
     .hud {
       position: fixed; top: 10px; left: 10px; right: 10px;
       display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between;
@@ -47,13 +50,13 @@
       display: flex; flex-direction: column; gap: 8px;
     }
     .actions button {
-      padding: 12px 16px; border-radius: 14px; font-weight: 600;
-      background: rgba(15, 23, 42, 0.9);
+      padding: 12px 16px; border-radius: 14px; font-weight: 700;
+      background: rgba(15, 23, 42, 0.92);
     }
     .toast {
-      position: fixed; left: 50%; top: 62px; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.94); border: 1px solid var(--border);
-      padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      position: fixed; left: 50%; top: 64px; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95); border: 1px solid var(--border);
+      padding: 6px 14px; border-radius: 999px; font-size: 12px;
       opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 20;
     }
     .toast.show { opacity: 1; }
@@ -63,8 +66,11 @@
       padding: 14px; overflow: auto; font-size: 12px;
     }
     #auditModal.open { display: block; }
-    .audit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 8px; margin-top: 10px; }
-    .audit-item { border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: #111b2e; }
+    .audit-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px; margin-top: 10px;
+    }
+    .audit-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: #111b2e; }
     .ok { color: var(--accent); } .fail { color: var(--err); }
   </style>
 </head>
@@ -75,13 +81,12 @@
   <div class="hud">
     <div class="pill">
       <span>Koin: <strong id="hudCoins">500</strong></span>
-      <span>Alat: <strong id="hudTool">Tanam</strong></span>
-      <span id="hudAsset">Aset: ...</span>
+      <span>Panen: <strong id="hudHarvest">0</strong></span>
+      <span id="hudAsset">Tile: 0/4</span>
     </div>
     <div class="pill">
-      <button id="toolFarm" class="active">Tanam</button>
-      <button id="toolFence">Pagar</button>
-      <button id="toolPond">Kolam</button>
+      <button id="toolFarm" class="active">Tani</button>
+      <button id="toolInspect">Cek</button>
       <button id="btnAudit">Log</button>
     </div>
   </div>
@@ -93,7 +98,7 @@
 
   <div id="auditModal">
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong>Status Aset (assets/)</strong>
+      <strong>Status 4 Tile Pulau (assets/)</strong>
       <button id="btnCloseAudit">Tutup</button>
     </div>
     <div id="auditSummary" style="margin-top:6px;"></div>
@@ -104,37 +109,25 @@
     (() => {
       const ASSET_BASE = new URL('./assets/', window.location.href).href;
 
-      const ASSETS = {
-        grass: ['tile_tanah_rumput_098.png', 'tile_tanah_rumput_099.png', 'tile_tanah_rumput_100.png'],
-        water: [
-          'tile_kolam_air_110.png', 'tile_kolam_air_111.png', 'tile_kolam_air_112.png',
-          'tile_kolam_air_127.png', 'tile_kolam_air_128.png', 'tile_kolam_air_131.png',
-          'tile_kolam_air_148.png', 'tile_kolam_air_149.png', 'tile_kolam_air_152.png'
-        ],
-        crops: [
-          'bibit_tanaman_101.png', 'bibit_tanaman_102.png', 'bibit_tanaman_103.png',
-          'bibit_tanaman_104.png', 'bibit_tanaman_105.png', 'bibit_tanaman_119.png',
-          'bibit_tanaman_120.png', 'bibit_tanaman_121.png', 'bibit_tanaman_122.png'
-        ],
-        fish: [
-          'ikan_106.png', 'ikan_107.png', 'ikan_108.png', 'ikan_109.png',
-          'ikan_123.png', 'ikan_124.png', 'ikan_125.png', 'ikan_126.png'
-        ],
-        fences: [
-          'pagar_papan_156.png', 'pagar_papan_157.png', 'pagar_papan_158.png',
-          'pagar_papan_154.png', 'pagar_papan_155.png'
-        ],
-        lotus: ['teratai_139.png', 'teratai_141.png', 'teratai_142.png', 'teratai_143.png', 'teratai_144.png'],
-        stones: ['batu_140.png', 'batu_158.png', 'batu_159.png', 'batu_160.png', 'batu_161.png'],
-        sheets: ['buildings_sheet.png', 'farmer_sheet.png', 'villagers_sheet.png']
+      const TILES = {
+        tl: 'tile_pulau_1_kiri_atas.png',
+        tr: 'tile_pulau_2_kanan_atas.png',
+        bl: 'tile_pulau_3_kiri_bawah.png',
+        br: 'tile_pulau_4_kanan_bawah.png'
       };
+      const TILE_FILES = Object.values(TILES);
 
-      const ALL_FILES = [...new Set(Object.values(ASSETS).flat())];
+      // Ukuran dunia logis pulau utuh (2x2 kuadran -> 1024x1024)
+      const WORLD_W = 1024;
+      const WORLD_H = 1024;
+      const GRID = 16;
+      const CELL = WORLD_W / GRID; // 64px
+
       const images = new Map();
       const statusMap = new Map();
 
-      function loadAssets() {
-        return Promise.all(ALL_FILES.map((file) => new Promise((resolve) => {
+      function loadTiles() {
+        return Promise.all(TILE_FILES.map((file) => new Promise((resolve) => {
           const img = new Image();
           img.onload = () => {
             if (img.naturalWidth > 0) {
@@ -155,46 +148,24 @@
 
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
-      const TILE = 64;
-      const COLS = 15;
-      const ROWS = 14;
 
-      // 0: rumput, 1: kolam, 2: pagar, 3: tanah ladang, 4: jalan tanah
-      const map = Array.from({ length: ROWS }, (_, r) =>
-        Array.from({ length: COLS }, (_, c) => {
-          if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) return 2;
-          if (r >= 9 && r <= 12 && c >= 9 && c <= 13) return 1; // kolam menyatu di kanan bawah
-          if (r >= 6 && r <= 8 && c >= 2 && c <= 6) return 3;   // petak ladang rapi di kiri
-          if (r === 4 || c === 7) return 4;                    // jalur desa penghubung
-          return 0;
-        })
-      );
-      map[ROWS - 1][7] = 0;
-      map[ROWS - 1][8] = 0;
+      const player = {
+        x: WORLD_W * 0.5,
+        y: WORLD_H * 0.52,
+        targetX: null,
+        targetY: null,
+        speed: 220,
+        radius: 14
+      };
 
-      const crops = new Map();
-      for (let r = 6; r <= 8; r++) {
-        for (let c = 2; c <= 6; c++) {
-          if ((r + c) % 2 === 0) {
-            crops.set(`${r},${c}`, ASSETS.crops[(r * 3 + c) % ASSETS.crops.length]);
-          }
-        }
-      }
-
-      const player = { x: 7, y: 10, targetX: null, targetY: null, dir: 'down', frame: 1, anim: 0 };
-      const npcs = [
-        { x: 3.5, y: 3.6, row: 0, frame: 1, anim: 0 },
-        { x: 6.2, y: 3.6, row: 1, frame: 1, anim: 0.3 },
-        { x: 8.3, y: 9.4, row: 2, frame: 1, anim: 0.6 }
-      ];
-      const fish = [
-        { file: 'ikan_106.png', x: 10.2, y: 10.3, vx: 0.55 },
-        { file: 'ikan_123.png', x: 12.1, y: 11.4, vx: -0.5 }
-      ];
-
+      const plots = new Map(); // "gx,gy" -> { state: 'planted' | 'ready', timer: number }
       let coins = Number(localStorage.getItem('dsku_coins') || 500);
-      let tool = 'farm';
-      let tapMarker = null;
+      let harvestCount = Number(localStorage.getItem('dsku_harvest') || 0);
+      let mode = 'farm';
+      let tapRing = null;
+      let zoom = 1;
+      let camX = 0;
+      let camY = 0;
 
       const toastEl = document.getElementById('toast');
       const showToast = (msg) => {
@@ -210,125 +181,109 @@
         canvas.height = Math.floor(window.innerHeight * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.imageSmoothingEnabled = false;
+
+        // Zoom nyaman di layar HP potret maupun lanskap
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        zoom = Math.max(0.85, Math.min(1.6, Math.max(vw / 560, vh / 920)));
       }
       window.addEventListener('resize', resize);
       resize();
 
-      const firstAvailable = (list) => list.find((f) => images.has(f)) || null;
+      function updateCamera() {
+        const vw = window.innerWidth / zoom;
+        const vh = window.innerHeight / zoom;
+        if (WORLD_W <= vw) camX = (WORLD_W - vw) / 2;
+        else camX = Math.max(0, Math.min(WORLD_W - vw, player.x - vw / 2));
 
-      function drawImg(file, x, y, w, h, fallback) {
-        const img = images.get(file);
-        if (img) ctx.drawImage(img, x, y, w, h);
-        else if (fallback) { ctx.fillStyle = fallback; ctx.fillRect(x, y, w, h); }
+        if (WORLD_H <= vh) camY = (WORLD_H - vh) / 2;
+        else camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
       }
 
-      function drawSheet(file, col, row, x, y, w, h, fallback) {
-        const img = images.get(file);
-        if (!img) {
-          if (fallback) { ctx.fillStyle = fallback; ctx.fillRect(x, y, w, h); }
-          return;
-        }
-        const fw = Math.max(1, Math.floor(img.naturalWidth / 3));
-        const fh = Math.max(1, Math.floor(img.naturalHeight / 4));
-        ctx.drawImage(img, (col % 3) * fw, (row % 4) * fh, fw, fh, x, y, w, h);
-      }
+      function drawIslandQuad(now) {
+        const hw = Math.floor(WORLD_W / 2);
+        const hh = Math.floor(WORLD_H / 2);
+        const quads = [
+          { file: TILES.tl, x: 0,  y: 0,  w: hw,           h: hh },
+          { file: TILES.tr, x: hw, y: 0,  w: WORLD_W - hw, h: hh },
+          { file: TILES.bl, x: 0,  y: hh, w: hw,           h: WORLD_H - hh },
+          { file: TILES.br, x: hw, y: hh, w: WORLD_W - hw, h: WORLD_H - hh }
+        ];
 
-      function getCamera(vw, vh) {
-        const ww = COLS * TILE;
-        const wh = ROWS * TILE;
-        return {
-          camX: ww <= vw ? (ww - vw) / 2 : Math.max(0, Math.min(ww - vw, player.x * TILE - vw / 2)),
-          camY: wh <= vh ? (wh - vh) / 2 : Math.max(0, Math.min(wh - vh, player.y * TILE - vh / 2))
-        };
-      }
-
-      function render(now) {
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        ctx.fillStyle = '#1b3b24';
-        ctx.fillRect(0, 0, vw, vh);
-
-        const { camX, camY } = getCamera(vw, vh);
-        ctx.save();
-        ctx.translate(-camX, -camY);
-
-        // Tile dasar konsisten agar tidak belang seperti papan catur
-        const grassTile = firstAvailable(ASSETS.grass);
-        const waterTile = firstAvailable(ASSETS.water);
-        const fenceTile = firstAvailable(ASSETS.fences);
-
-        for (let r = 0; r < ROWS; r++) {
-          for (let c = 0; c < COLS; c++) {
-            const x = c * TILE;
-            const y = r * TILE;
-            const cell = map[r][c];
-
-            if (cell === 1) {
-              drawImg(waterTile, x, y, TILE, TILE, '#1d6fa5');
-            } else {
-              drawImg(grassTile, x, y, TILE, TILE, '#3d7a3c');
-              if (cell === 4) {
-                ctx.fillStyle = 'rgba(194, 154, 108, 0.45)';
-                ctx.fillRect(x, y, TILE, TILE);
-              } else if (cell === 3) {
-                ctx.fillStyle = 'rgba(110, 66, 30, 0.58)';
-                ctx.fillRect(x + 2, y + 2, TILE - 4, TILE - 4);
-              }
-            }
-
-            if (cell === 2) {
-              drawImg(fenceTile, x, y, TILE, TILE, '#85582d');
-            }
-
-            const cropFile = crops.get(`${r},${c}`);
-            if (cropFile) drawImg(cropFile, x + 8, y + 8, TILE - 16, TILE - 16);
+        for (const q of quads) {
+          const img = images.get(q.file);
+          const dx = Math.floor(q.x);
+          const dy = Math.floor(q.y);
+          const dw = Math.ceil(q.w) + 1; // cegah celah subpixel antar tile
+          const dh = Math.ceil(q.h) + 1;
+          if (img) {
+            ctx.drawImage(img, dx, dy, dw, dh);
+          } else {
+            ctx.fillStyle = '#1d6fa5';
+            ctx.fillRect(dx, dy, dw, dh);
+            ctx.fillStyle = '#fff';
+            ctx.font = '14px system-ui';
+            ctx.fillText(q.file, dx + 12, dy + 28);
           }
         }
 
-        // Teratai & batu di tepi/sudut kolam
-        if (images.has('teratai_139.png')) drawImg('teratai_139.png', 9.3 * TILE, 9.3 * TILE, 38, 38);
-        if (images.has('teratai_141.png')) drawImg('teratai_141.png', 12.2 * TILE, 11.3 * TILE, 38, 38);
-        [[9, 8], [13, 8], [9, 13]].forEach(([r, c], i) => {
-          const sf = ASSETS.stones[i % ASSETS.stones.length];
-          if (images.has(sf)) drawImg(sf, c * TILE + 12, r * TILE + 12, 36, 36);
-        });
+        // Petak tanaman interaktif
+        for (const [key, plot] of plots.entries()) {
+          const [gx, gy] = key.split(',').map(Number);
+          const px = gx * CELL;
+          const py = gy * CELL;
+          ctx.fillStyle = plot.state === 'ready' ? 'rgba(250, 204, 21, 0.35)' : 'rgba(34, 197, 94, 0.28)';
+          ctx.fillRect(px + 8, py + 8, CELL - 16, CELL - 16);
+          ctx.strokeStyle = plot.state === 'ready' ? '#facc15' : '#4ade80';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(px + 8, py + 8, CELL - 16, CELL - 16);
 
-        // Bangunan di bagian atas (2 kuadran sheet)
-        const bImg = images.get('buildings_sheet.png');
-        if (bImg) {
-          const hw = Math.floor(bImg.naturalWidth / 2);
-          const hh = Math.floor(bImg.naturalHeight / 2);
-          ctx.drawImage(bImg, 0, 0, hw, hh, 1.5 * TILE, 0.8 * TILE, TILE * 4.2, TILE * 2.2);
-          ctx.drawImage(bImg, hw, 0, hw, hh, 9.0 * TILE, 0.8 * TILE, TILE * 4.2, TILE * 2.2);
+          ctx.beginPath();
+          ctx.arc(px + CELL / 2, py + CELL / 2, plot.state === 'ready' ? 12 : 7, 0, Math.PI * 2);
+          ctx.fillStyle = plot.state === 'ready' ? '#eab308' : '#22c55e';
+          ctx.fill();
         }
 
-        // Ikan di kolam
-        fish.forEach((f) => {
-          const img = images.get(f.file);
-          if (!img) return;
-          ctx.save();
-          ctx.translate(f.x * TILE, f.y * TILE);
-          if (f.vx < 0) ctx.scale(-1, 1);
-          ctx.drawImage(img, -18, -13, 36, 26);
-          ctx.restore();
-        });
-
-        // NPC & Karakter utama
-        npcs.forEach((n) => drawSheet('villagers_sheet.png', n.frame, n.row, n.x * TILE, n.y * TILE, TILE, TILE, '#f59e0b'));
-        const dirRow = { down: 0, left: 1, right: 2, up: 3 }[player.dir] ?? 0;
-        drawSheet('farmer_sheet.png', player.frame, dirRow, player.x * TILE, player.y * TILE, TILE, TILE, '#38bdf8');
-
         // Indikator tap-to-move
-        if (tapMarker && now - tapMarker.t < 650) {
-          ctx.strokeStyle = 'rgba(250, 204, 21, 0.9)';
+        if (tapRing && now - tapRing.t < 650) {
+          const p = (now - tapRing.t) / 650;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${1 - p})`;
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(tapMarker.x * TILE + TILE / 2, tapMarker.y * TILE + TILE / 2, 18, 0, Math.PI * 2);
+          ctx.arc(tapRing.x, tapRing.y, 12 + p * 22, 0, Math.PI * 2);
           ctx.stroke();
         }
 
+        // Marker pemain (touchscreen-friendly)
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 10, 14, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
         ctx.restore();
+      }
+
+      function render(now) {
+        updateCamera();
+        ctx.fillStyle = '#0c4a6e';
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+        ctx.save();
+        ctx.scale(zoom, zoom);
+        ctx.translate(-Math.floor(camX), -Math.floor(camY));
+        drawIslandQuad(now);
+        ctx.restore();
+
         document.getElementById('hudCoins').textContent = String(coins);
+        document.getElementById('hudHarvest').textContent = String(harvestCount);
       }
 
       let last = performance.now();
@@ -336,93 +291,83 @@
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
 
-        let dx = 0, dy = 0;
         if (player.targetX !== null && player.targetY !== null) {
-          const tx = player.targetX - player.x;
-          const ty = player.targetY - player.y;
-          const dist = Math.hypot(tx, ty);
-          if (dist < 0.09) {
+          const dx = player.targetX - player.x;
+          const dy = player.targetY - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 4) {
+            player.x = player.targetX;
+            player.y = player.targetY;
             player.targetX = null;
             player.targetY = null;
           } else {
-            dx = tx / dist;
-            dy = ty / dist;
-            player.dir = Math.abs(tx) > Math.abs(ty) ? (tx < 0 ? 'left' : 'right') : (ty < 0 ? 'up' : 'down');
+            const step = Math.min(dist, player.speed * dt);
+            player.x += (dx / dist) * step;
+            player.y += (dy / dist) * step;
           }
         }
 
-        if (dx || dy) {
-          const len = Math.hypot(dx, dy);
-          const nx = Math.max(1, Math.min(COLS - 2, player.x + (dx / len) * dt * 4.5));
-          const ny = Math.max(1, Math.min(ROWS - 2, player.y + (dy / len) * dt * 4.5));
-          const cell = map[Math.round(ny)]?.[Math.round(nx)];
-          if (cell !== 1 && cell !== 2) {
-            player.x = nx;
-            player.y = ny;
-          } else {
-            player.targetX = null;
-            player.targetY = null;
+        for (const plot of plots.values()) {
+          if (plot.state === 'planted') {
+            plot.timer -= dt;
+            if (plot.timer <= 0) plot.state = 'ready';
           }
-          player.anim += dt;
-          if (player.anim > 0.16) { player.frame = (player.frame + 1) % 3; player.anim = 0; }
-        } else {
-          player.frame = 1;
         }
-
-        npcs.forEach((n) => {
-          n.anim += dt;
-          if (n.anim > 0.5) { n.frame = (n.frame + 1) % 3; n.anim = 0; }
-        });
-
-        fish.forEach((f) => {
-          f.x += f.vx * dt;
-          if (f.x < 9.5 || f.x > 13.2) f.vx *= -1;
-        });
 
         render(now);
         requestAnimationFrame(loop);
       }
 
-      function doAction() {
-        const c = Math.round(player.x);
-        const r = Math.round(player.y);
-        const key = `${r},${c}`;
-        if (tool === 'farm') {
-          if (crops.has(key)) {
-            crops.delete(key);
-            coins += 40;
-            showToast('Panen +40');
-          } else if (coins >= 15 && map[r][c] !== 1 && map[r][c] !== 2) {
-            map[r][c] = 3;
-            crops.set(key, ASSETS.crops[(r + c) % ASSETS.crops.length]);
-            coins -= 15;
-            showToast('Tanam -15');
-          }
-        } else if (tool === 'fence' && map[r][c] === 0) {
-          map[r][c] = 2;
-          showToast('Pagar dipasang');
-        } else if (tool === 'pond' && map[r][c] === 0) {
-          map[r][c] = 1;
-          showToast('Kolam dibuat');
+      function doActionAt(wx, wy) {
+        const gx = Math.max(0, Math.min(GRID - 1, Math.floor(wx / CELL)));
+        const gy = Math.max(0, Math.min(GRID - 1, Math.floor(wy / CELL)));
+        const key = `${gx},${gy}`;
+        const existing = plots.get(key);
+
+        if (mode === 'inspect') {
+          showToast(existing ? (existing.state === 'ready' ? 'Siap panen!' : 'Sedang tumbuh...') : `Petak (${gx},${gy})`);
+          return;
         }
-        localStorage.setItem('dsku_coins', String(coins));
+
+        if (existing && existing.state === 'ready') {
+          plots.delete(key);
+          coins += 40;
+          harvestCount += 1;
+          localStorage.setItem('dsku_coins', String(coins));
+          localStorage.setItem('dsku_harvest', String(harvestCount));
+          showToast('Panen +40 koin');
+          return;
+        }
+
+        if (!existing) {
+          if (coins < 15) {
+            showToast('Koin kurang (butuh 15)');
+            return;
+          }
+          coins -= 15;
+          plots.set(key, { state: 'planted', timer: 5 });
+          localStorage.setItem('dsku_coins', String(coins));
+          showToast('Bibit ditanam (-15)');
+        } else {
+          showToast('Tunggu bibit matang');
+        }
       }
 
       canvas.addEventListener('pointerdown', (e) => {
-        const { camX, camY } = getCamera(window.innerWidth, window.innerHeight);
-        const gx = Math.floor((e.clientX + camX) / TILE);
-        const gy = Math.floor((e.clientY + camY) / TILE);
-        if (gx >= 0 && gx < COLS && gy >= 0 && gy < ROWS && map[gy][gx] !== 1 && map[gy][gx] !== 2) {
-          player.targetX = gx;
-          player.targetY = gy;
-          tapMarker = { x: gx, y: gy, t: performance.now() };
-        }
+        const wx = e.clientX / zoom + camX;
+        const wy = e.clientY / zoom + camY;
+        player.targetX = Math.max(24, Math.min(WORLD_W - 24, wx));
+        player.targetY = Math.max(24, Math.min(WORLD_H - 24, wy));
+        tapRing = { x: player.targetX, y: player.targetY, t: performance.now() };
       });
 
-      document.getElementById('btnAction').addEventListener('click', doAction);
+      document.getElementById('btnAction').addEventListener('click', () => {
+        doActionAt(player.x, player.y);
+      });
+
       document.getElementById('btnClaim').addEventListener('click', () => {
         if (localStorage.getItem('dsku_bonus') === '1') {
-          showToast('Sudah diklaim');
+          showToast('Bonus sudah diklaim');
           return;
         }
         coins += 500;
@@ -431,35 +376,32 @@
         showToast('Bonus +500 $DSKU');
       });
 
-      const setTool = (t, id, label) => {
-        tool = t;
-        document.getElementById('hudTool').textContent = label;
-        ['toolFarm', 'toolFence', 'toolPond'].forEach((b) => {
-          document.getElementById(b).classList.toggle('active', b === id);
-        });
+      const setMode = (nextMode, activeId) => {
+        mode = nextMode;
+        document.getElementById('toolFarm').classList.toggle('active', activeId === 'toolFarm');
+        document.getElementById('toolInspect').classList.toggle('active', activeId === 'toolInspect');
       };
-      document.getElementById('toolFarm').addEventListener('click', () => setTool('farm', 'toolFarm', 'Tanam'));
-      document.getElementById('toolFence').addEventListener('click', () => setTool('fence', 'toolFence', 'Pagar'));
-      document.getElementById('toolPond').addEventListener('click', () => setTool('pond', 'toolPond', 'Kolam'));
+      document.getElementById('toolFarm').addEventListener('click', () => setMode('farm', 'toolFarm'));
+      document.getElementById('toolInspect').addEventListener('click', () => setMode('inspect', 'toolInspect'));
 
       const modal = document.getElementById('auditModal');
       document.getElementById('btnAudit').addEventListener('click', () => {
-        const items = [...statusMap.entries()];
-        const ok = items.filter(([, v]) => v.ok).length;
-        document.getElementById('auditSummary').textContent = `Berhasil: ${ok}/${items.length}`;
-        document.getElementById('auditGrid').innerHTML = items.map(([n, s]) => `
+        const entries = [...statusMap.entries()];
+        const okCount = entries.filter(([, v]) => v.ok).length;
+        document.getElementById('auditSummary').textContent = `Tile OK: ${okCount}/${entries.length}`;
+        document.getElementById('auditGrid').innerHTML = entries.map(([name, s]) => `
           <div class="audit-item">
-            <div><strong>${n}</strong></div>
-            <div class="${s.ok ? 'ok' : 'fail'}">${s.ok ? `OK (${s.w}x${s.h})` : `FAIL (${s.reason})`}</div>
+            <div><strong>${name}</strong></div>
+            <div class="${s.ok ? 'ok' : 'fail'}">${s.ok ? `OK (${s.w}×${s.h})` : `FAIL (${s.reason})`}</div>
           </div>
         `).join('');
         modal.classList.add('open');
       });
       document.getElementById('btnCloseAudit').addEventListener('click', () => modal.classList.remove('open'));
 
-      loadAssets().then(() => {
-        const ok = [...statusMap.values()].filter((v) => v.ok).length;
-        document.getElementById('hudAsset').textContent = `Aset: ${ok}/${ALL_FILES.length}`;
+      loadTiles().then(() => {
+        const okCount = [...statusMap.values()].filter((v) => v.ok).length;
+        document.getElementById('hudAsset').textContent = `Tile: ${okCount}/${TILE_FILES.length}`;
         requestAnimationFrame(loop);
       });
     })();
