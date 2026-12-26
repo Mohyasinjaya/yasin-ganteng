@@ -259,21 +259,29 @@
         }
 
         // Marker pemain (touchscreen-friendly)
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
-        ctx.beginPath();
-        ctx.ellipse(player.x, player.y + 10, 14, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#f59e0b';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
+        const sheet = images.get(TILES.player);
+if (sheet) {
+  const fw = Math.floor(sheet.naturalWidth / 3);
+  const fh = Math.floor(sheet.naturalHeight / 4);
+  const drawW = 48;
+  const drawH = Math.round(drawW * (fh / fw));
+  ctx.drawImage(
+    sheet,
+    player.frame * fw,
+    player.dir * fh,
+    fw,
+    fh,
+    Math.floor(player.x - drawW / 2),
+    Math.floor(player.y - drawH + 14),
+    drawW,
+    drawH
+  );
+} else {
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+  ctx.fill();
+}
 
       function render(now) {
         updateCamera();
