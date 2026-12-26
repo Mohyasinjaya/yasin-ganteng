@@ -5,463 +5,138 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Desa Bersama Ayah & Ibuk — v2</title>
   <style>
-    :root {
-      --bg: #0f172a;
-      --panel: rgba(15, 23, 42, 0.88);
-      --border: rgba(255, 255, 255, 0.14);
-      --text: #f8fafc;
-      --accent: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      background: var(--bg); color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow: hidden; touch-action: none;
-    }
-    #game { width: 100vw; height: 100vh; display: block; image-rendering: pixelated; }
-
-    .hud {
-      position: fixed; top: 10px; left: 10px; right: 10px;
-      display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between;
-      pointer-events: none; z-index: 10;
-    }
-    .pill {
-      pointer-events: auto;
-      background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 6px 10px; font-size: 12px;
-      display: flex; align-items: center; gap: 8px; backdrop-filter: blur(6px);
-    }
-    button {
-      background: #1e293b; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer;
-    }
-    button.active { background: #14532d; border-color: var(--accent); }
-
-    /* Touch D-Pad */
-    .pad {
-      position: fixed; left: 14px; bottom: 14px; z-index: 10;
-      display: grid; grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(3, 52px); gap: 6px;
-    }
-    .pad button { font-size: 18px; font-weight: 700; border-radius: 14px; background: rgba(15,23,42,0.82); }
-    .actions {
-      position: fixed; right: 14px; bottom: 14px; z-index: 10;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .actions button { padding: 12px 14px; border-radius: 14px; font-weight: 600; background: rgba(15,23,42,0.88); }
-
-    /* Asset Audit Drawer */
-    #auditModal {
-      display: none; position: fixed; inset: 12px; z-index: 30;
-      background: #0b1220; border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px; overflow: auto; font-size: 12px;
-    }
-    #auditModal.open { display: block; }
-    .audit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
-    .audit-item { border: 1px solid var(--border); border-radius: 8px; padding: 6px; background: #111b2e; }
-    .ok { color: var(--accent); }
-    .fail { color: var(--err); }
+    :root { --bg:#0f172a; --panel:rgba(15,23,42,.84); --border:rgba(255,255,255,.16); --text:#f8fafc; --accent:#22c55e; --err:#ef4444; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+    html,body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); color:var(--text); font-family:system-ui,sans-serif; overflow:hidden; touch-action:none; }
+    #game { width:100vw; height:100vh; display:block; image-rendering:pixelated; }
+    .hud { position:fixed; top:10px; left:10px; right:10px; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; pointer-events:none; z-index:10; }
+    .pill { pointer-events:auto; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:6px 10px; font-size:12px; display:flex; align-items:center; gap:8px; }
+    button { background:#1e293b; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer; }
+    button.active { background:#14532d; border-color:var(--accent); }
+    .pad { position:fixed; left:14px; bottom:14px; z-index:10; display:grid; grid-template-columns:repeat(3,50px); grid-template-rows:repeat(3,50px); gap:6px; }
+    .pad button { font-size:17px; font-weight:700; border-radius:14px; background:rgba(15,23,42,.82); }
+    .actions { position:fixed; right:14px; bottom:14px; z-index:10; display:flex; flex-direction:column; gap:8px; }
+    .actions button { padding:11px 14px; border-radius:14px; font-weight:600; background:rgba(15,23,42,.88); }
+    .toast { position:fixed; left:50%; top:58px; transform:translateX(-50%); background:rgba(15,23,42,.92); border:1px solid var(--border); padding:6px 12px; border-radius:999px; font-size:12px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:20; }
+    .toast.show { opacity:1; }
+    #auditModal { display:none; position:fixed; inset:12px; z-index:30; background:#0b1220; border:1px solid var(--border); border-radius:14px; padding:14px; overflow:auto; font-size:12px; }
+    #auditModal.open { display:block; }
+    .audit-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:8px; margin-top:10px; }
+    .audit-item { border:1px solid var(--border); border-radius:8px; padding:6px; background:#111b2e; }
+    .ok { color:var(--accent); } .fail { color:var(--err); }
   </style>
 </head>
 <body>
   <canvas id="game"></canvas>
-
+  <div id="toast" class="toast"></div>
   <div class="hud">
-    <div class="pill">
-      <span>Koin: <strong id="hudCoins">500</strong></span>
-      <span>Mode: <strong id="hudMode">Jelajah</strong></span>
-      <span id="hudAssetStatus">Memuat aset...</span>
-    </div>
-    <div class="pill">
-      <button id="btnToolFarm" class="active">Tanam</button>
-      <button id="btnToolFence">Pagar</button>
-      <button id="btnToolPond">Kolam</button>
-      <button id="btnAudit">Cek Aset</button>
-    </div>
+    <div class="pill"><span>Koin: <strong id="hudCoins">500</strong></span><span>Alat: <strong id="hudTool">Tanam</strong></span><span id="hudAsset">Aset: ...</span></div>
+    <div class="pill"><button id="toolFarm" class="active">Tanam</button><button id="toolFence">Pagar</button><button id="toolPond">Kolam</button><button id="btnAudit">Log</button></div>
   </div>
-
-  <div class="pad" aria-label="Kontrol Arah">
-    <div></div><button data-dir="up">▲</button><div></div>
-    <button data-dir="left">◀</button><button data-dir="center">•</button><button data-dir="right">▶</button>
-    <div></div><button data-dir="down">▼</button><div></div>
-  </div>
-
-  <div class="actions">
-    <button id="btnAction">Aksi (E)</button>
-    <button id="btnClaimDevnet">Bonus $DSKU</button>
-  </div>
-
-  <div id="auditModal">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <strong>Audit Status Aset (assets/ di GitHub Pages)</strong>
-      <button id="btnCloseAudit">Tutup</button>
-    </div>
-    <div id="auditSummary" style="margin-top:6px;"></div>
-    <div class="audit-grid" id="auditGrid"></div>
-  </div>
-
+  <div class="pad"><div></div><button data-dir="up">▲</button><div></div><button data-dir="left">◀</button><button data-dir="center">•</button><button data-dir="right">▶</button><div></div><button data-dir="down">▼</button><div></div></div>
+  <div class="actions"><button id="btnAction">Aksi</button><button id="btnClaim">Bonus $DSKU</button></div>
+  <div id="auditModal"><div style="display:flex;justify-content:space-between;align-items:center;"><strong>Status Aset (assets/)</strong><button id="btnCloseAudit">Tutup</button></div><div id="auditSummary" style="margin-top:6px;"></div><div class="audit-grid" id="auditGrid"></div></div>
   <script>
     (() => {
-      // Base path otomatis bekerja di GitHub Pages (/yasin-ganteng/v2.html -> /yasin-ganteng/assets/)
       const ASSET_BASE = new URL('./assets/', window.location.href).href;
-
-      // Manifest persis sesuai nama file pada screenshot repo Mohyasinjaya/yasin-ganteng
-      const ASSET_FILES = [
-        'buildings_sheet.png',
-        'farmer_sheet.png',
-        'villagers_sheet.png',
-
-        'batu_140.png', 'batu_158.png', 'batu_159.png', 'batu_160.png', 'batu_161.png',
-
-        'bibit_tanaman_101.png', 'bibit_tanaman_102.png', 'bibit_tanaman_103.png',
-        'bibit_tanaman_104.png', 'bibit_tanaman_105.png', 'bibit_tanaman_119.png',
-        'bibit_tanaman_120.png', 'bibit_tanaman_121.png', 'bibit_tanaman_122.png',
-
-        'ikan_106.png', 'ikan_107.png', 'ikan_108.png', 'ikan_109.png',
-        'ikan_123.png', 'ikan_124.png', 'ikan_125.png', 'ikan_126.png',
-
-        'pagar_papan_156.png', 'pagar_papan_157.png', 'pagar_papan_158.png',
-        'pagar_papan_154.png', 'pagar_papan_155.png',
-
-        'teratai_139.png', 'teratai_141.png', 'teratai_142.png', 'teratai_143.png', 'teratai_144.png',
-
-        'tile_kolam_air_110.png', 'tile_kolam_air_111.png', 'tile_kolam_air_112.png',
-        'tile_kolam_air_113.png', 'tile_kolam_air_114.png', 'tile_kolam_air_115.png',
-        'tile_kolam_air_116.png', 'tile_kolam_air_117.png', 'tile_kolam_air_118.png',
-        'tile_kolam_air_127.png', 'tile_kolam_air_128.png', 'tile_kolam_air_129.png',
-        'tile_kolam_air_130.png', 'tile_kolam_air_131.png', 'tile_kolam_air_132.png',
-        'tile_kolam_air_133.png', 'tile_kolam_air_134.png', 'tile_kolam_air_135.png',
-        'tile_kolam_air_145.png', 'tile_kolam_air_146.png', 'tile_kolam_air_147.png',
-        'tile_kolam_air_148.png', 'tile_kolam_air_149.png', 'tile_kolam_air_150.png',
-        'tile_kolam_air_151.png', 'tile_kolam_air_152.png', 'tile_kolam_air_153.png',
-
-        'tile_tanah_rumput_098.png', 'tile_tanah_rumput_099.png', 'tile_tanah_rumput_100.png'
-      ];
-
-      const images = new Map();
-      const loadStatus = new Map();
-
-      function loadAllAssets() {
-        return Promise.all(ASSET_FILES.map((file) => new Promise((resolve) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            if (img.naturalWidth > 0) {
-              images.set(file, img);
-              loadStatus.set(file, { ok: true, w: img.naturalWidth, h: img.naturalHeight });
-            } else {
-              loadStatus.set(file, { ok: false, reason: 'empty' });
-            }
-            resolve();
-          };
-          img.onerror = () => {
-            loadStatus.set(file, { ok: false, reason: '404/error' });
-            resolve();
-          };
-          img.src = ASSET_BASE + encodeURIComponent(file);
-        })));
-      }
-
-      const canvas = document.getElementById('game');
-      const ctx = canvas.getContext('2d');
-      const TILE = 48;
-      const COLS = 20;
-      const ROWS = 14;
-
-      // State peta: 0 = rumput, 1 = kolam, 2 = pagar, 3 = tanaman
-      const map = Array.from({ length: ROWS }, (_, r) =>
-        Array.from({ length: COLS }, (_, c) => {
-          if (r >= 8 && r <= 11 && c >= 11 && c <= 17) return 1; // area kolam
-          if ((r === 2 || r === 6) && c >= 2 && c <= 7 && r !== 4) return 2;
-          return 0;
-        })
-      );
-      const crops = new Map(); // "r,c" -> { stage, file }
-
-      const player = { x: 4, y: 4, dir: 'down', frame: 0, animTimer: 0 };
-      const villager = { x: 9, y: 5, frame: 0, animTimer: 0 };
-      const fishList = [
-        { x: 13.5, y: 9.5, vx: 0.6, file: 'ikan_106.png' },
-        { x: 15.2, y: 10.3, vx: -0.5, file: 'ikan_123.png' }
-      ];
-
-      let coins = Number(localStorage.getItem('dsku_coins') || 500);
-      let activeTool = 'farm';
-      const heldDirs = new Set();
-
-      const hudCoins = document.getElementById('hudCoins');
-      const hudMode = document.getElementById('hudMode');
-      const hudAssetStatus = document.getElementById('hudAssetStatus');
-
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(window.innerWidth * dpr);
-        canvas.height = Math.floor(window.innerHeight * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      window.addEventListener('resize', resize);
-      resize();
-
-      function pickVariant(list, r, c) {
-        const avail = list.filter((f) => images.has(f));
-        if (!avail.length) return null;
-        return avail[(r * 7 + c * 13) % avail.length];
-      }
-
-      function drawTileImage(file, x, y, w = TILE, h = TILE, fallbackColor = '#2f6f3e') {
-        const img = images.get(file);
-        if (img) {
-          ctx.drawImage(img, x, y, w, h);
-        } else {
-          ctx.fillStyle = fallbackColor;
-          ctx.fillRect(x, y, w, h);
-        }
-      }
-
-      // Render sprite sheet 4 arah x 3 frame (aman jika ukuran sheet berbeda)
-      function drawSheetFrame(file, col, row, dx, dy, dw, dh, fallbackColor) {
-        const img = images.get(file);
-        if (!img) {
-          ctx.fillStyle = fallbackColor;
-          ctx.fillRect(dx, dy, dw, dh);
-          return;
-        }
-        const fw = Math.max(1, Math.floor(img.naturalWidth / 3));
-        const fh = Math.max(1, Math.floor(img.naturalHeight / 4));
-        const sx = Math.min(col, 2) * fw;
-        const sy = Math.min(row, 3) * fh;
-        ctx.drawImage(img, sx, sy, fw, fh, dx, dy, dw, dh);
-      }
-
-      const GRASS_FILES = ['tile_tanah_rumput_098.png', 'tile_tanah_rumput_099.png', 'tile_tanah_rumput_100.png'];
-      const WATER_FILES = [
-        'tile_kolam_air_110.png', 'tile_kolam_air_111.png', 'tile_kolam_air_112.png',
-        'tile_kolam_air_127.png', 'tile_kolam_air_128.png', 'tile_kolam_air_131.png',
-        'tile_kolam_air_148.png', 'tile_kolam_air_149.png', 'tile_kolam_air_152.png'
-      ];
-      const SEED_FILES = [
-        'bibit_tanaman_101.png', 'bibit_tanaman_102.png', 'bibit_tanaman_103.png',
-        'bibit_tanaman_119.png', 'bibit_tanaman_120.png', 'bibit_tanaman_122.png'
-      ];
-      const FENCE_FILES = ['pagar_papan_156.png', 'pagar_papan_157.png', 'pagar_papan_154.png'];
-      const LOTUS_FILES = ['teratai_139.png', 'teratai_141.png', 'teratai_142.png', 'teratai_143.png', 'teratai_144.png'];
-      const STONE_FILES = ['batu_140.png', 'batu_158.png', 'batu_159.png', 'batu_160.png', 'batu_161.png'];
-
-      function render(now) {
-        const viewW = window.innerWidth;
-        const viewH = window.innerHeight;
-        ctx.clearRect(0, 0, viewW, viewH);
-
-        const camX = Math.max(0, Math.min(COLS * TILE - viewW, player.x * TILE - viewW / 2));
-        const camY = Math.max(0, Math.min(ROWS * TILE - viewH, player.y * TILE - viewH / 2));
-
-        ctx.save();
-        ctx.translate(-camX, -camY);
-
-        // Layer 1: Ground & Pond
-        for (let r = 0; r < ROWS; r++) {
-          for (let c = 0; c < COLS; c++) {
-            const px = c * TILE;
-            const py = r * TILE;
-            const cell = map[r][c];
-
-            if (cell === 1) {
-              const wFile = pickVariant(WATER_FILES, r + Math.floor(now / 900), c);
-              drawTileImage(wFile, px, py, TILE, TILE, '#1d6fa5');
-              if ((r + c) % 3 === 0) {
-                const lFile = pickVariant(LOTUS_FILES, r, c);
-                if (lFile && images.has(lFile)) ctx.drawImage(images.get(lFile), px + 8, py + 8, 32, 32);
-              }
-            } else {
-              const gFile = pickVariant(GRASS_FILES, r, c);
-              drawTileImage(gFile, px, py, TILE, TILE, '#3b7a3c');
-            }
-
-            if (cell === 2) {
-              const fFile = pickVariant(FENCE_FILES, r, c);
-              drawTileImage(fFile, px, py, TILE, TILE, '#8b5a2b');
-            }
-
-            const crop = crops.get(`${r},${c}`);
-            if (crop) {
-              drawTileImage(crop.file, px + 4, py + 4, TILE - 8, TILE - 8, '#65a30d');
-            }
-          }
-        }
-
-        // Batu dekorasi pinggir kolam
-        const stones = [[7, 11], [7, 14], [12, 12], [12, 16]];
-        stones.forEach(([r, c], i) => {
-          const sFile = STONE_FILES[i % STONE_FILES.length];
-          if (images.has(sFile)) ctx.drawImage(images.get(sFile), c * TILE + 6, r * TILE + 6, 36, 36);
-        });
-
-        // Layer 2: Bangunan (buildings_sheet.png)
-        if (images.has('buildings_sheet.png')) {
-          ctx.drawImage(images.get('buildings_sheet.png'), 2 * TILE, 0.5 * TILE, TILE * 4, TILE * 2.4);
-        }
-
-        // Layer 3: Ikan di kolam
-        fishList.forEach((fish) => {
-          const img = images.get(fish.file);
-          if (img) {
-            ctx.save();
-            const fx = fish.x * TILE;
-            const fy = fish.y * TILE;
-            ctx.translate(fx, fy);
-            if (fish.vx < 0) ctx.scale(-1, 1);
-            ctx.drawImage(img, -16, -12, 32, 24);
-            ctx.restore();
-          }
-        });
-
-        // Layer 4: Villager & Farmer
-        drawSheetFrame('villagers_sheet.png', villager.frame, 0, villager.x * TILE, villager.y * TILE, TILE, TILE, '#f59e0b');
-        const dirRow = { down: 0, left: 1, right: 2, up: 3 }[player.dir] ?? 0;
-        drawSheetFrame('farmer_sheet.png', player.frame, dirRow, player.x * TILE, player.y * TILE, TILE, TILE, '#38bdf8');
-
-        ctx.restore();
-        hudCoins.textContent = String(coins);
-      }
-
-      let lastTime = performance.now();
-      function loop(now) {
-        const dt = Math.min(0.05, (now - lastTime) / 1000);
-        lastTime = now;
-
-        let dx = 0, dy = 0;
-        if (heldDirs.has('left')) { dx -= 1; player.dir = 'left'; }
-        if (heldDirs.has('right')) { dx += 1; player.dir = 'right'; }
-        if (heldDirs.has('up')) { dy -= 1; player.dir = 'up'; }
-        if (heldDirs.has('down')) { dy += 1; player.dir = 'down'; }
-
-        if (dx !== 0 || dy !== 0) {
-          const len = Math.hypot(dx, dy);
-          const nx = Math.max(0, Math.min(COLS - 1, player.x + (dx / len) * dt * 4.2));
-          const ny = Math.max(0, Math.min(ROWS - 1, player.y + (dy / len) * dt * 4.2));
-          const tr = Math.round(ny), tc = Math.round(nx);
-          if (map[tr]?.[tc] !== 1 && map[tr]?.[tc] !== 2) {
-            player.x = nx;
-            player.y = ny;
-          }
-          player.animTimer += dt;
-          if (player.animTimer > 0.16) {
-            player.frame = (player.frame + 1) % 3;
-            player.animTimer = 0;
-          }
-        } else {
-          player.frame = 1;
-        }
-
-        villager.animTimer += dt;
-        if (villager.animTimer > 0.45) {
-          villager.frame = (villager.frame + 1) % 3;
-          villager.animTimer = 0;
-        }
-
-        fishList.forEach((f) => {
-          f.x += f.vx * dt;
-          if (f.x < 11.4 || f.x > 16.6) f.vx *= -1;
-        });
-
-        render(now);
-        requestAnimationFrame(loop);
-      }
-
-      function performAction() {
-        const tc = Math.round(player.x);
-        const tr = Math.round(player.y);
-        const key = `${tr},${tc}`;
-        if (activeTool === 'farm' && map[tr][tc] === 0) {
-          if (crops.has(key)) {
-            crops.delete(key);
-            coins += 35;
-          } else if (coins >= 15) {
-            coins -= 15;
-            crops.set(key, { stage: 1, file: pickVariant(SEED_FILES, tr, tc) });
-          }
-        } else if (activeTool === 'fence' && map[tr][tc] === 0) {
-          map[tr][tc] = 2;
-        } else if (activeTool === 'pond' && map[tr][tc] === 0) {
-          map[tr][tc] = 1;
-        }
-        localStorage.setItem('dsku_coins', String(coins));
-      }
-
-      // Controls
-      document.querySelectorAll('.pad button[data-dir]').forEach((btn) => {
-        const dir = btn.dataset.dir;
-        const on = (e) => { e.preventDefault(); if (dir !== 'center') heldDirs.add(dir); };
-        const off = () => heldDirs.delete(dir);
-        btn.addEventListener('pointerdown', on);
-        btn.addEventListener('pointerup', off);
-        btn.addEventListener('pointerleave', off);
-        btn.addEventListener('pointercancel', off);
-      });
-      document.getElementById('btnAction').addEventListener('click', performAction);
-      document.getElementById('btnClaimDevnet').addEventListener('click', () => {
-        if (localStorage.getItem('dsku_bonus_claimed') === '1') {
-          alert('Bonus 500 koin $DSKU sudah diklaim di perangkat ini.');
-          return;
-        }
-        coins += 500;
-        localStorage.setItem('dsku_bonus_claimed', '1');
-        localStorage.setItem('dsku_coins', String(coins));
-        alert('Bonus +500 koin (Devnet $DSKU) ditambahkan.');
-      });
-
-      const setTool = (tool, btnId, label) => {
-        activeTool = tool;
-        hudMode.textContent = label;
-        ['btnToolFarm', 'btnToolFence', 'btnToolPond'].forEach((id) => {
-          document.getElementById(id).classList.toggle('active', id === btnId);
-        });
+      const ASSETS = {
+        sheets: ['buildings_sheet.png','farmer_sheet.png','villagers_sheet.png'],
+        grass: ['tile_tanah_rumput_098.png','tile_tanah_rumput_099.png','tile_tanah_rumput_100.png'],
+        water: ['tile_kolam_air_110.png','tile_kolam_air_111.png','tile_kolam_air_112.png','tile_kolam_air_113.png','tile_kolam_air_114.png','tile_kolam_air_115.png','tile_kolam_air_116.png','tile_kolam_air_117.png','tile_kolam_air_118.png','tile_kolam_air_127.png','tile_kolam_air_128.png','tile_kolam_air_129.png','tile_kolam_air_130.png','tile_kolam_air_131.png','tile_kolam_air_132.png','tile_kolam_air_133.png','tile_kolam_air_134.png','tile_kolam_air_135.png','tile_kolam_air_145.png','tile_kolam_air_146.png','tile_kolam_air_147.png','tile_kolam_air_148.png','tile_kolam_air_149.png','tile_kolam_air_150.png','tile_kolam_air_151.png','tile_kolam_air_152.png','tile_kolam_air_153.png'],
+        crops: ['bibit_tanaman_101.png','bibit_tanaman_102.png','bibit_tanaman_103.png','bibit_tanaman_104.png','bibit_tanaman_105.png','bibit_tanaman_119.png','bibit_tanaman_120.png','bibit_tanaman_121.png','bibit_tanaman_122.png'],
+        fish: ['ikan_106.png','ikan_107.png','ikan_108.png','ikan_109.png','ikan_123.png','ikan_124.png','ikan_125.png','ikan_126.png'],
+        fences: ['pagar_papan_156.png','pagar_papan_157.png','pagar_papan_158.png','pagar_papan_154.png','pagar_papan_155.png'],
+        lotus: ['teratai_139.png','teratai_141.png','teratai_142.png','teratai_143.png','teratai_144.png'],
+        stones: ['batu_140.png','batu_158.png','batu_159.png','batu_160.png','batu_161.png']
       };
-      document.getElementById('btnToolFarm').addEventListener('click', () => setTool('farm', 'btnToolFarm', 'Tanam'));
-      document.getElementById('btnToolFence').addEventListener('click', () => setTool('fence', 'btnToolFence', 'Pagar'));
-      document.getElementById('btnToolPond').addEventListener('click', () => setTool('pond', 'btnToolPond', 'Kolam'));
+      const ALL_FILES = [...new Set(Object.values(ASSETS).flat())];
+      const images = new Map(), statusMap = new Map();
+      const loadAssets = () => Promise.all(ALL_FILES.map((file) => new Promise((res) => {
+        const img = new Image();
+        img.onload = () => { if (img.naturalWidth > 0) { images.set(file, img); statusMap.set(file, { ok:true, w:img.naturalWidth, h:img.naturalHeight }); } else statusMap.set(file, { ok:false, reason:'empty' }); res(); };
+        img.onerror = () => { statusMap.set(file, { ok:false, reason:'404' }); res(); };
+        img.src = ASSET_BASE + encodeURIComponent(file);
+      })));
 
-      // Audit modal
-      const auditModal = document.getElementById('auditModal');
-      document.getElementById('btnAudit').addEventListener('click', () => {
-        const entries = [...loadStatus.entries()];
-        const okCount = entries.filter(([, v]) => v.ok).length;
-        document.getElementById('auditSummary').textContent =
-          `Berhasil: ${okCount} / ${entries.length} file (Base: ${ASSET_BASE})`;
-        const grid = document.getElementById('auditGrid');
-        grid.innerHTML = entries.map(([name, st]) => `
-          <div class="audit-item">
-            <div><strong>${name}</strong></div>
-            <div class="${st.ok ? 'ok' : 'fail'}">${st.ok ? `OK (${st.w}x${st.h})` : `FAIL (${st.reason})`}</div>
-          </div>
-        `).join('');
-        auditModal.classList.add('open');
-      });
-      document.getElementById('btnCloseAudit').addEventListener('click', () => auditModal.classList.remove('open'));
-
-      window.addEventListener('keydown', (e) => {
-        const k = e.key.toLowerCase();
-        if (k === 'w' || e.key === 'ArrowUp') heldDirs.add('up');
-        if (k === 's' || e.key === 'ArrowDown') heldDirs.add('down');
-        if (k === 'a' || e.key === 'ArrowLeft') heldDirs.add('left');
-        if (k === 'd' || e.key === 'ArrowRight') heldDirs.add('right');
-        if (k === 'e' || e.key === ' ') performAction();
-      });
-      window.addEventListener('keyup', (e) => {
-        const k = e.key.toLowerCase();
-        if (k === 'w' || e.key === 'ArrowUp') heldDirs.delete('up');
-        if (k === 's' || e.key === 'ArrowDown') heldDirs.delete('down');
-        if (k === 'a' || e.key === 'ArrowLeft') heldDirs.delete('left');
-        if (k === 'd' || e.key === 'ArrowRight') heldDirs.delete('right');
-      });
-
-      loadAllAssets().then(() => {
-        const ok = [...loadStatus.values()].filter((v) => v.ok).length;
-        hudAssetStatus.textContent = `Aset: ${ok}/${ASSET_FILES.length}`;
-        requestAnimationFrame(loop);
-      });
+      const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+      const TILE = 52, COLS = 18, ROWS = 13;
+      const map = Array.from({ length:ROWS }, (_, r) => Array.from({ length:COLS }, (_, c) => (r===0||r===ROWS-1||c===0||c===COLS-1)?2:(r>=8&&r<=11&&c>=10&&c<=15)?1:(r>=5&&r<=7&&c>=3&&c<=8)?3:0));
+      map[ROWS-1][8] = 0; map[ROWS-1][9] = 0;
+      const crops = new Map();
+      for (let r=5;r<=7;r++) for (let c=3;c<=8;c++) if ((r+c)%2===0) crops.set(`${r},${c}`, ASSETS.crops[(r*3+c)%ASSETS.crops.length]);
+      const player = { x:6, y:9, targetX:null, targetY:null, dir:'down', frame:1, anim:0 };
+      const npcs = [{ x:9.5,y:3.6,row:0,frame:1,anim:0 },{ x:4.5,y:4.4,row:1,frame:1,anim:.4 },{ x:9.2,y:9.5,row:2,frame:1,anim:.8 }];
+      const fish = ASSETS.fish.slice(0,5).map((file,i) => ({ file, x:10.8+(i%3)*1.6, y:8.8+Math.floor(i/3)*1.6, vx:(i%2===0?1:-1)*(.45+i*.08) }));
+      let coins = Number(localStorage.getItem('dsku_coins')||500), tool='farm', tapMarker=null;
+      const held = new Set(), toastEl = document.getElementById('toast');
+      const showToast = (m) => { toastEl.textContent=m; toastEl.classList.add('show'); clearTimeout(showToast._t); showToast._t=setTimeout(()=>toastEl.classList.remove('show'),1800); };
+      const resize = () => { const dpr=Math.min(window.devicePixelRatio||1,2); canvas.width=Math.floor(window.innerWidth*dpr); canvas.height=Math.floor(window.innerHeight*dpr); ctx.setTransform(dpr,0,0,dpr,0,0); };
+      window.addEventListener('resize', resize); resize();
+      const pick = (list,r,c) => { const a=list.filter(f=>images.has(f)); return a.length?a[(r*5+c*11)%a.length]:null; };
+      const drawImg = (f,x,y,w,h,fb) => { const i=images.get(f); if(i) ctx.drawImage(i,x,y,w,h); else if(fb){ ctx.fillStyle=fb; ctx.fillRect(x,y,w,h); } };
+      const drawSheet = (f,col,row,x,y,w,h,fb) => { const i=images.get(f); if(!i){ if(fb){ctx.fillStyle=fb;ctx.fillRect(x,y,w,h);} return; } const fw=Math.max(1,Math.floor(i.naturalWidth/3)), fh=Math.max(1,Math.floor(i.naturalHeight/4)); ctx.drawImage(i,(col%3)*fw,(row%4)*fh,fw,fh,x,y,w,h); };
+      const getCamera = (vw,vh) => ({ camX:COLS*TILE<=vw?(COLS*TILE-vw)/2:Math.max(0,Math.min(COLS*TILE-vw,player.x*TILE-vw/2)), camY:ROWS*TILE<=vh?(ROWS*TILE-vh)/2:Math.max(0,Math.min(ROWS*TILE-vh,player.y*TILE-vh/2)) });
+      function render(now){
+        const vw=window.innerWidth, vh=window.innerHeight; ctx.fillStyle='#1b3b24'; ctx.fillRect(0,0,vw,vh);
+        const {camX,camY}=getCamera(vw,vh); ctx.save(); ctx.translate(-camX,-camY);
+        for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+          const x=c*TILE,y=r*TILE,cell=map[r][c];
+          if(cell===1){ drawImg(pick(ASSETS.water,r+Math.floor(now/1100),c),x,y,TILE,TILE,'#1d6fa5'); if((r===9&&c===11)||(r===10&&c===14)){ const lf=pick(ASSETS.lotus,r,c); if(lf) drawImg(lf,x+8,y+8,TILE-16,TILE-16); } }
+          else { drawImg(pick(ASSETS.grass,r,c),x,y,TILE,TILE,'#3d7a3c'); if(cell===3){ ctx.fillStyle='rgba(120,72,36,.55)'; ctx.fillRect(x+2,y+2,TILE-4,TILE-4); } }
+          if(cell===2) drawImg(pick(ASSETS.fences,r,c),x,y,TILE,TILE,'#85582d');
+          const cf=crops.get(`${r},${c}`); if(cf) drawImg(cf,x+6,y+6,TILE-12,TILE-12);
+        }
+        [[7,10],[7,13],[12,11],[12,15]].forEach(([r,c],i)=>{ const sf=ASSETS.stones[i%ASSETS.stones.length]; if(images.has(sf)) drawImg(sf,c*TILE+8,r*TILE+8,36,36); });
+        const bImg=images.get('buildings_sheet.png'); if(bImg){ const hw=Math.floor(bImg.naturalWidth/2),hh=Math.floor(bImg.naturalHeight/2); ctx.drawImage(bImg,0,0,hw,hh,2.2*TILE,.6*TILE,TILE*4.6,TILE*2.5); ctx.drawImage(bImg,hw,0,hw,hh,11.2*TILE,.8*TILE,TILE*4.2,TILE*2.3); }
+        fish.forEach(f=>{ const img=images.get(f.file); if(!img) return; ctx.save(); ctx.translate(f.x*TILE,f.y*TILE); if(f.vx<0) ctx.scale(-1,1); ctx.drawImage(img,-16,-12,32,24); ctx.restore(); });
+        npcs.forEach(n=>drawSheet('villagers_sheet.png',n.frame,n.row,n.x*TILE,n.y*TILE,TILE,TILE,'#f59e0b'));
+        drawSheet('farmer_sheet.png',player.frame,{down:0,left:1,right:2,up:3}[player.dir]??0,player.x*TILE,player.y*TILE,TILE,TILE,'#38bdf8');
+        if(tapMarker&&now-tapMarker.t<600){ ctx.strokeStyle='rgba(250,204,21,.85)'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(tapMarker.x*TILE+TILE/2,tapMarker.y*TILE+TILE/2,14,0,Math.PI*2); ctx.stroke(); }
+        ctx.restore(); document.getElementById('hudCoins').textContent=String(coins);
+      }
+      let last=performance.now();
+      function loop(now){
+        const dt=Math.min(.05,(now-last)/1000); last=now;
+        let dx=0,dy=0;
+        if(held.has('left')){dx-=1;player.dir='left';} if(held.has('right')){dx+=1;player.dir='right';}
+        if(held.has('up')){dy-=1;player.dir='up';} if(held.has('down')){dy+=1;player.dir='down';}
+        if(dx||dy){player.targetX=null;player.targetY=null;}
+        else if(player.targetX!==null&&player.targetY!==null){
+          const tx=player.targetX-player.x,ty=player.targetY-player.y,dist=Math.hypot(tx,ty);
+          if(dist<.08){player.targetX=null;player.targetY=null;}
+          else{dx=tx/dist;dy=ty/dist;player.dir=Math.abs(tx)>Math.abs(ty)?(tx<0?'left':'right'):(ty<0?'up':'down');}
+        }
+        if(dx||dy){
+          const len=Math.hypot(dx,dy),nx=Math.max(1,Math.min(COLS-2,player.x+(dx/len)*dt*4.2)),ny=Math.max(1,Math.min(ROWS-2,player.y+(dy/len)*dt*4.2));
+          const cell=map[Math.round(ny)]?.[Math.round(nx)];
+          if(cell!==1&&cell!==2){player.x=nx;player.y=ny;}else{player.targetX=null;player.targetY=null;}
+          player.anim+=dt; if(player.anim>.16){player.frame=(player.frame+1)%3;player.anim=0;}
+        } else player.frame=1;
+        npcs.forEach(n=>{n.anim+=dt;if(n.anim>.5){n.frame=(n.frame+1)%3;n.anim=0;}});
+        fish.forEach(f=>{f.x+=f.vx*dt;if(f.x<10.4||f.x>15.1)f.vx*=-1;});
+        render(now); requestAnimationFrame(loop);
+      }
+      function doAction(){
+        const c=Math.round(player.x),r=Math.round(player.y),k=`${r},${c}`;
+        if(tool==='farm'){if(crops.has(k)){crops.delete(k);coins+=40;showToast('Panen +40');}else if(coins>=15&&map[r][c]!==1&&map[r][c]!==2){map[r][c]=3;crops.set(k,ASSETS.crops[(r+c)%ASSETS.crops.length]);coins-=15;showToast('Tanam -15');}}
+        else if(tool==='fence'&&map[r][c]===0){map[r][c]=2;showToast('Pagar dipasang');}
+        else if(tool==='pond'&&map[r][c]===0){map[r][c]=1;showToast('Kolam dibuat');}
+        localStorage.setItem('dsku_coins',String(coins));
+      }
+      canvas.addEventListener('pointerdown',(e)=>{const{camX,camY}=getCamera(window.innerWidth,window.innerHeight);const gx=Math.floor((e.clientX+camX)/TILE),gy=Math.floor((e.clientY+camY)/TILE);if(gx>=0&&gx<COLS&&gy>=0&&gy<ROWS&&map[gy][gx]!==1&&map[gy][gx]!==2){player.targetX=gx;player.targetY=gy;tapMarker={x:gx,y:gy,t:performance.now()};}});
+      document.querySelectorAll('.pad button[data-dir]').forEach(b=>{const d=b.dataset.dir,on=(e)=>{e.preventDefault();if(d!=='center')held.add(d);},off=()=>held.delete(d);b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off);});
+      document.getElementById('btnAction').addEventListener('click',doAction);
+      document.getElementById('btnClaim').addEventListener('click',()=>{if(localStorage.getItem('dsku_bonus')==='1'){showToast('Sudah diklaim');return;}coins+=500;localStorage.setItem('dsku_bonus','1');localStorage.setItem('dsku_coins',String(coins));showToast('Bonus +500 $DSKU');});
+      const setTool=(t,id,l)=>{tool=t;document.getElementById('hudTool').textContent=l;['toolFarm','toolFence','toolPond'].forEach(b=>document.getElementById(b).classList.toggle('active',b===id));};
+      document.getElementById('toolFarm').addEventListener('click',()=>setTool('farm','toolFarm','Tanam'));
+      document.getElementById('toolFence').addEventListener('click',()=>setTool('fence','toolFence','Pagar'));
+      document.getElementById('toolPond').addEventListener('click',()=>setTool('pond','toolPond','Kolam'));
+      const modal=document.getElementById('auditModal');
+      document.getElementById('btnAudit').addEventListener('click',()=>{const items=[...statusMap.entries()],ok=items.filter(([,v])=>v.ok).length;document.getElementById('auditSummary').textContent=`Berhasil: ${ok}/${items.length}`;document.getElementById('auditGrid').innerHTML=items.map(([n,s])=>`<div class="audit-item"><div><strong>${n}</strong></div><div class="${s.ok?'ok':'fail'}">${s.ok?`OK (${s.w}x${s.h})`:`FAIL (${s.reason})`}</div></div>`).join('');modal.classList.add('open');});
+      document.getElementById('btnCloseAudit').addEventListener('click',()=>modal.classList.remove('open'));
+      window.addEventListener('keydown',(e)=>{const k=e.key.toLowerCase();if(k==='w'||e.key==='ArrowUp')held.add('up');if(k==='s'||e.key==='ArrowDown')held.add('down');if(k==='a'||e.key==='ArrowLeft')held.add('left');if(k==='d'||e.key==='ArrowRight')held.add('right');if(k==='e'||e.key===' ')doAction();});
+      window.addEventListener('keyup',(e)=>{const k=e.key.toLowerCase();if(k==='w'||e.key==='ArrowUp')held.delete('up');if(k==='s'||e.key==='ArrowDown')held.delete('down');if(k==='a'||e.key==='ArrowLeft')held.delete('left');if(k==='d'||e.key==='ArrowRight')held.delete('right');});
+      loadAssets().then(()=>{const ok=[...statusMap.values()].filter(v=>v.ok).length;document.getElementById('hudAsset').textContent=`Aset: ${ok}/${ALL_FILES.length}`;requestAnimationFrame(loop);});
     })();
   </script>
 </body>
