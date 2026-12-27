@@ -388,16 +388,21 @@ function findBedAtWorld(wx, wy) {
           const py = gy * CELL;
           const ready = plot.state === 'ready';
 
-          ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.34)' : 'rgba(34, 197, 94, 0.25)';
-          ctx.fillRect(px + 6, py + 6, CELL - 12, CELL - 12);
-          ctx.strokeStyle = ready ? '#facc15' : '#4ade80';
-          ctx.lineWidth = 2;
-          ctx.strokeRect(px + 6, py + 6, CELL - 12, CELL - 12);
+          const cropDef = CROP_ASSETS[plot.crop] || CROP_ASSETS.jagung;
+      const file = ready ? cropDef.ripe : cropDef.seed;
+      const sprite = images.get(file);
 
-          ctx.fillStyle = '#0f172a';
-          ctx.font = 'bold 12px system-ui';
-          ctx.textAlign = 'center';
-          ctx.fillText(ready ? 'PANEN' : `${Math.max(1, Math.ceil(plot.timer))}s`, px + CELL / 2, py + CELL / 2 + 4);
+      if (sprite) {
+        ctx.drawImage(sprite, px + 1, py + 1, CELL - 2, CELL - 2);
+      } else {
+        ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.34)' : 'rgba(34, 197, 94, 0.25)';
+        ctx.fillRect(px + 6, py + 6, CELL - 12, CELL - 12);
+      }
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 11px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText(ready ? 'PANEN' : `${Math.max(1, Math.ceil(plot.timer))}s`, px + CELL / 2, py + CELL - 3);
         }
 
         if (tapRing && now - tapRing.t < 650) {
