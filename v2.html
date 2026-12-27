@@ -200,7 +200,11 @@
 ];
       const PLAYER_FILE = 'yasin_walk_sheet.png';
       const CROP_ASSETS = {
-  jagung: { seed: 'jagung_bibit.png', ripe: 'jagung_panin.png' }
+  jagung: { seed: 'jagung_bibit.png', ripe: 'jagung_panin.png' },
+  padi:   { seed: 'padi_bibit.png',   ripe: 'padi_panin.png' },
+  wortel: { seed: 'wortel_bibit.png', ripe: 'wortel_panin.png' },
+  lobak:  { seed: 'lobak_bibit.png',  ripe: 'lobak_panin.png' },
+  tomat:  { seed: 'tomat_bibit.png',  ripe: 'tomat_panin.png' },
 };
 const CROP_KEYS = Object.keys(CROP_ASSETS);
 const CROP_FILES = CROP_KEYS.flatMap(k => [CROP_ASSETS[k].seed, CROP_ASSETS[k].ripe]);
