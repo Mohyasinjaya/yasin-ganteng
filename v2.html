@@ -541,17 +541,24 @@ function findBedAtWorld(wx, wy) {
         }
       }
 
-      canvas.addEventListener('pointerdown', (e) => {
-        const wx = e.clientX / zoom + camX;
-        const wy = e.clientY / zoom + camY;
-        player.targetX = Math.max(24, Math.min(WORLD_W - 24, wx));
-        player.targetY = Math.max(24, Math.min(WORLD_H - 24, wy));
-        tapRing = { x: player.targetX, y: player.targetY, t: performance.now() };
-      });
+      let lastTargetBed = null;
+canvas.addEventListener('pointerdown', (e) => {
+  const wx = e.clientX / zoom + camX;
+  const wy = e.clientY / zoom + camY;
+  const pickedBed = findBedAtWorld(wx, wy);
+  if (pickedBed) lastTargetBed = pickedBed;
+  player.targetX = Math.max(24, Math.min(WORLD_W - 24, wx));
+  player.targetY = Math.max(24, Math.min(WORLD_H - 24, wy));
+  tapRing = { x: player.targetX, y: player.targetY, t: performance.now() };
+});
 
-      document.getElementById('btnAction').addEventListener('click', () => {
-        doActionAt(player.x, player.y);
-      });
+document.getElementById('btnAction').addEventListener('click', () => {
+  if (lastTargetBed) {
+    doActionAt(lastTargetBed.actionX * WORLD_W, lastTargetBed.actionY * WORLD_H);
+  } else {
+    doActionAt(player.x, player.y);
+  }
+});
 
       document.getElementById('btnClaim').addEventListener('click', () => {
         if (localStorage.getItem('dsku_bonus') === '1') {
