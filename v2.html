@@ -649,7 +649,7 @@ PulauAudio.updateRiver(player.x, player.y);
             return;
           }
           coins -= 15;
-          const crop = CROP_KEYS[harvestCount % CROP_KEYS.length];
+          const crop = CROP_ASSETS[selectedCrop] ? selectedCrop : 'jagung';
 plots.set(key, { crop, state: 'planted', timer: 120 });
           localStorage.setItem('dsku_coins', String(coins));
           showToast('Bibit ditanam (-15)');
@@ -677,6 +677,26 @@ document.getElementById('btnAction').addEventListener('click', () => {
     doActionAt(player.x, player.y);
   }
 });
+      const CROP_LABELS = { jagung: 'Jagung', padi: 'Padi', wortel: 'Wortel', lobak: 'Lobak', tomat: 'Tomat' };
+let selectedCrop = CROP_KEYS[0] || 'jagung';
+let btnCrop = document.getElementById('btnCrop');
+if (!btnCrop) {
+  btnCrop = document.createElement('button');
+  btnCrop.id = 'btnCrop';
+  btnCrop.type = 'button';
+  btnCrop.style.cssText = 'position:fixed;right:12px;bottom:108px;z-index:30;padding:8px 12px;border-radius:10px;';
+  document.body.appendChild(btnCrop);
+}
+function refreshCropBtn() {
+  btnCrop.textContent = 'Bibit: ' + (CROP_LABELS[selectedCrop] || selectedCrop);
+}
+btnCrop.addEventListener('click', () => {
+  const i = CROP_KEYS.indexOf(selectedCrop);
+  selectedCrop = CROP_KEYS[(i + 1) % CROP_KEYS.length] || 'jagung';
+  refreshCropBtn();
+  showToast('Bibit: ' + (CROP_LABELS[selectedCrop] || selectedCrop));
+});
+refreshCropBtn();
 
       document.getElementById('btnClaim').addEventListener('click', () => {
         if (localStorage.getItem('dsku_bonus') === '1') {
