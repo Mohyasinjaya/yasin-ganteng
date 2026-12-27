@@ -401,6 +401,8 @@ function findFishingSpotAtWorld(wx, wy, maxDist = 36) {
       let zoom = 1;
       let camX = 0;
       let camY = 0;
+  let pendingFishingSpot = null;
+let fishingState = null;
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -424,6 +426,51 @@ function findFishingSpotAtWorld(wx, wy, maxDist = 36) {
 
         if (WORLD_H <= vh) camY = (WORLD_H - vh) / 2;
         else camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
+      }
+      function drawFishingOverlay(ctx, now = performance.now()) {
+  if (!fishingState || !fishingState.spot) return;
+  const spot = fishingState.spot;
+  const isLeft = spot.waterX < player.x;
+  const handX = player.x + (isLeft ? -8 : 8);
+  const handY = player.y - 10;
+  const tipX = player.x + (isLeft ? -24 : 24);
+  const tipY = player.y - 26;
+  const bobOffset = Math.sin(now * 0.006) * (fishingState.phase === 'bite' ? 5 : 2.2);
+  const bx = spot.waterX;
+  const by = spot.waterY + bobOffset;
+
+  ctx.save();
+  ctx.strokeStyle = '#6b3e1e';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(handX, handY);
+  ctx.quadraticCurveTo((handX + tipX) * 0.5, handY - 14, tipX, tipY);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(245, 250, 255, 0.85)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.quadraticCurveTo((tipX + bx) * 0.5, Math.min(tipY, by) - 18, bx, by);
+  ctx.stroke();
+
+  ctx.strokeStyle = fishingState.phase === 'bite' ? 'rgba(255, 220, 90, 0.9)' : 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.ellipse(bx, spot.waterY + 2, 8 + Math.abs(bobOffset), 3.5, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(bx, by - 3, 4, Math.PI, 0);
+  ctx.fillStyle = '#e53935';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(bx, by - 3, 4, 0, Math.PI);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
       }
 
       function drawWorld(now) {
@@ -519,7 +566,7 @@ function findFishingSpotAtWorld(wx, wy, maxDist = 36) {
           ctx.fill();
         }
       }
-
+drawFishingOverlay(ctx, now);
       function render(now) {
         updateCamera();
         ctx.fillStyle = '#0c4a6e';
@@ -550,6 +597,11 @@ function findFishingSpotAtWorld(wx, wy, maxDist = 36) {
             player.y = player.targetY;
             player.targetX = null;
             player.targetY = null;
+            if (pendingFishingSpot) {
+  player.dir = pendingFishingSpot.waterX < player.x ? 1 : 2;
+  fishingState = { spot: pendingFishingSpot, phase: 'waiting', startedAt: now };
+  pendingFishingSpot = null;
+            }
           } else {
             moving = true;
             const step = Math.min(dist, player.speed * dt);
@@ -629,6 +681,14 @@ plots.set(key, { crop, state: 'planted', timer: 120 });
 canvas.addEventListener('pointerdown', (e) => {
   const wx = e.clientX / zoom + camX;
   const wy = e.clientY / zoom + camY;
+  const spot = findFishingSpotAt(wx, wy);
+if (spot) {
+  pendingFishingSpot = spot;
+  player.targetX = spot.standX;
+  player.targetY = spot.standY;
+  tapRing = { x: spot.waterX, y: spot.waterY, t: performance.now() };
+  return;
+}
   const pickedBed = findBedAtWorld(wx, wy);
   if (pickedBed) lastTargetBed = pickedBed;
   player.targetX = Math.max(24, Math.min(WORLD_W - 24, wx));
