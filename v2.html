@@ -205,7 +205,27 @@
       const WORLD_H = 1024;
       const GRID = 16;
       const CELL = WORLD_W / GRID;
-
+const FARM_BEDS = Object.freeze([
+  { id: "1",  rx: 0.1924, ry: 0.3350, rw: 0.0527, rh: 0.0527, actionX: 0.2188, actionY: 0.3614, locked: true },
+  { id: "2",  rx: 0.2588, ry: 0.3350, rw: 0.0508, rh: 0.0527, actionX: 0.2842, actionY: 0.3614, locked: true },
+  { id: "3",  rx: 0.3262, ry: 0.3350, rw: 0.0527, rh: 0.0527, actionX: 0.3525, actionY: 0.3614, locked: true },
+  { id: "4",  rx: 0.3936, ry: 0.3350, rw: 0.0537, rh: 0.0527, actionX: 0.4204, actionY: 0.3614, locked: true },
+  { id: "B1", rx: 0.7070, ry: 0.3154, rw: 0.0879, rh: 0.0390, actionX: 0.7510, actionY: 0.3349, locked: true },
+  { id: "B2", rx: 0.7070, ry: 0.3633, rw: 0.0879, rh: 0.0459, actionX: 0.7510, actionY: 0.3863, locked: true },
+  { id: "C1", rx: 0.3140, ry: 0.4688, rw: 0.0879, rh: 0.0615, actionX: 0.3579, actionY: 0.4996, locked: true },
+  { id: "C2", rx: 0.4141, ry: 0.4678, rw: 0.0518, rh: 0.0586, actionX: 0.4400, actionY: 0.4971, locked: true },
+  { id: "C3", rx: 0.3140, ry: 0.5440, rw: 0.0879, rh: 0.0485, actionX: 0.3579, actionY: 0.5683, locked: true },
+  { id: "C4", rx: 0.4141, ry: 0.5440, rw: 0.0518, rh: 0.0475, actionX: 0.4400, actionY: 0.5678, locked: true },
+  { id: "D1", rx: 0.5322, ry: 0.4688, rw: 0.0537, rh: 0.0596, actionX: 0.5591, actionY: 0.4986, locked: true },
+  { id: "D2", rx: 0.6015, ry: 0.4688, rw: 0.0537, rh: 0.0596, actionX: 0.6284, actionY: 0.4986, locked: true },
+  { id: "D3", rx: 0.5322, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.5591, actionY: 0.5678, locked: true },
+  { id: "D4", rx: 0.6015, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.6284, actionY: 0.5678, locked: true },
+]);
+const DEBUG_BEDS = false;
+function findBedAtWorld(wx, wy) {
+  const rx = wx / WORLD_W, ry = wy / WORLD_H;
+  return FARM_BEDS.find(b => rx >= b.rx && rx <= b.rx + b.rw && ry >= b.ry && ry <= b.ry + b.rh) || null;
+}
       const images = new Map();
       const statusMap = new Map();
       let cleanPlayerCanvas = null;
