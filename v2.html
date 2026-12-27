@@ -379,26 +379,30 @@ function findBedAtWorld(wx, wy) {
         }
 
         for (const [key, plot] of plots.entries()) {
-          const [gx, gy] = key.split(',').map(Number);
-          const px = gx * CELL;
-          const py = gy * CELL;
-          const ready = plot.state === 'ready';
+  const bed = FARM_BEDS.find((b) => b.id === key);
+  if (!bed) continue;
 
-          const cropDef = CROP_ASSETS[plot.crop] || CROP_ASSETS.jagung;
-      const file = ready ? cropDef.ripe : cropDef.seed;
-      const sprite = images.get(file);
+  const bx = bed.rx * WORLD_W;
+  const by = bed.ry * WORLD_H;
+  const bw = bed.rw * WORLD_W;
+  const bh = bed.rh * WORLD_H;
 
-      if (sprite) {
-        ctx.drawImage(sprite, px + 1, py + 1, CELL - 2, CELL - 2);
-      } else {
-        ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.34)' : 'rgba(34, 197, 94, 0.25)';
-        ctx.fillRect(px + 6, py + 6, CELL - 12, CELL - 12);
-      }
+  const ready = plot.state === 'ready';
+  const cropDef = CROP_ASSETS[plot.crop] || CROP_ASSETS.jagung;
+  const file = ready ? cropDef.ripe : cropDef.seed;
+  const sprite = images.get(file);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 11px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText(ready ? 'PANEN' : `${Math.max(1, Math.ceil(plot.timer))}s`, px + CELL / 2, py + CELL - 3);
+  if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+    ctx.drawImage(sprite, bx, by, bw, bh);
+  } else {
+    ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.45)' : 'rgba(34, 197, 94, 0.35)';
+    ctx.fillRect(bx, by, bw, bh);
+  }
+
+  ctx.fillStyle = '#fff72a';
+  ctx.font = 'bold 11px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(ready ? 'PANEN' : `${Math.max(1, Math.ceil(plot.timer))}s`, bx + bw / 2, by - 3);
         }
 
         if (tapRing && now - tapRing.t < 650) {
