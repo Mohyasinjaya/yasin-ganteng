@@ -502,10 +502,17 @@ function findBedAtWorld(wx, wy) {
       }
 
       function doActionAt(wx, wy) {
-        const gx = Math.max(0, Math.min(GRID - 1, Math.floor(wx / CELL)));
-        const gy = Math.max(0, Math.min(GRID - 1, Math.floor(wy / CELL)));
-        const key = `${gx},${gy}`;
-        const existing = plots.get(key);
+  const bed = findBedAtWorld(wx, wy);
+  if (!bed) {
+    showToast('Arahkan ke petak tanah');
+    return;
+  }
+
+  player.targetX = bed.actionX * WORLD_W;
+  player.targetY = bed.actionY * WORLD_H;
+
+  const key = bed.id;
+  const existing = plots.get(key);
 
         if (mode === 'inspect') {
           showToast(existing ? (existing.state === 'ready' ? 'Siap panen!' : `Tumbuh ${Math.ceil(existing.timer)}s`) : `Petak (${gx},${gy})`);
