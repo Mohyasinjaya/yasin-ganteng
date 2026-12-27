@@ -548,7 +548,7 @@ function findBedAtWorld(wx, wy) {
           }
           coins -= 15;
           const crop = CROP_KEYS[harvestCount % CROP_KEYS.length];
-plots.set(key, { crop, state: 'planted', timer: 5 });
+plots.set(key, { crop, state: 'planted', timer: 120 });
           localStorage.setItem('dsku_coins', String(coins));
           showToast('Bibit ditanam (-15)');
         } else {
