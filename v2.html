@@ -234,6 +234,43 @@ function findBedAtWorld(wx, wy) {
       const images = new Map();
       const statusMap = new Map();
       let cleanPlayerCanvas = null;
+      const PulauAudio = (() => {
+  const tracks = {
+    birds: { file: 'burung_kicau.mp3', baseVol: 0.22 },
+    river: { file: 'air_terjun.mp3',   baseVol: 0.14 },
+  };
+  const players = {};
+  let built = false;
+
+  function build() {
+    if (built) return;
+    built = true;
+    for (const [k, cfg] of Object.entries(tracks)) {
+      const a = new Audio(new URL(cfg.file, ASSET_BASE).href);
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = cfg.baseVol;
+      players[k] = a;
+    }
+  }
+
+  function playAll() {
+    build();
+    Object.values(players).forEach((a) => {
+      if (a.paused) a.play().catch(() => {});
+    });
+  }
+
+  function updateRiver(px, py) {
+    const river = players.river;
+    if (!river) return;
+    const dist = Math.hypot(px - WORLD_W * 0.78, py - WORLD_H * 0.82);
+    const near = Math.max(0, Math.min(1, 1 - dist / 520));
+    river.volume = Math.min(1, 0.14 + near * 0.56);
+  }
+
+  return { playAll, updateRiver };
+})();
 
       function buildCleanSprite(img) {
         try {
@@ -515,6 +552,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           }
         }
 
+PulauAudio.updateRiver(player.x, player.y);
         render(now);
         requestAnimationFrame(loop);
       }
@@ -562,6 +600,7 @@ plots.set(key, { crop, state: 'planted', timer: 120 });
 
       let lastTargetBed = null;
 canvas.addEventListener('pointerdown', (e) => {
+  PulauAudio.playAll();
   const wx = e.clientX / zoom + camX;
   const wy = e.clientY / zoom + camY;
   const pickedBed = findBedAtWorld(wx, wy);
