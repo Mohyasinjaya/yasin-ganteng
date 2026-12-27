@@ -249,6 +249,45 @@ function findBedAtWorld(wx, wy) {
   const rx = wx / WORLD_W, ry = wy / WORLD_H;
   return FARM_BEDS.find(b => rx >= b.rx && rx <= b.rx + b.rw && ry >= b.ry && ry <= b.ry + b.rh) || null;
 }
+function distToSegment(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay;
+  const lenSq = dx * dx + dy * dy;
+  const t = lenSq ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / lenSq)) : 0;
+  const cx = ax + t * dx, cy = ay + t * dy;
+  return { dist: Math.hypot(px - cx, py - cy), x: cx, y: cy, t, dx, dy };
+}
+
+function findFishingSpotAtWorld(wx, wy, maxDist = 36) {
+  if (typeof FISHING_LINES === 'undefined' || !Array.isArray(FISHING_LINES)) return null;
+  let best = null;
+  for (const line of FISHING_LINES) {
+    const pts = line.points || [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [rx1, ry1] = pts[i];
+      const [rx2, ry2] = pts[i + 1];
+      const hit = distToSegment(
+        wx, wy,
+        rx1 * WORLD_W, ry1 * WORLD_H,
+        rx2 * WORLD_W, ry2 * WORLD_H
+      );
+      if (hit.dist <= maxDist && (!best || hit.dist < best.dist)) {
+        const len = Math.hypot(hit.dx, hit.dy) || 1;
+        const nx = -hit.dy / len;
+        const ny = hit.dx / len;
+        const castDist = line.id === 'RIVER_LEFT' ? 28 : 34;
+        const sign = line.id === 'RIVER_LEFT' ? 1 : -1;
+        best = {
+          id: line.id,
+          standX: hit.x,
+          standY: hit.y,
+          waterX: hit.x + nx * castDist * sign,
+          waterY: hit.y + ny * castDist * sign,
+          dist: hit.dist
+        };
+      }
+    }
+  }
+  return best;      
       const images = new Map();
       const statusMap = new Map();
       let cleanPlayerCanvas = null;
