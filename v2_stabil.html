@@ -234,6 +234,96 @@ function findBedAtWorld(wx, wy) {
       const images = new Map();
       const statusMap = new Map();
       let cleanPlayerCanvas = null;
+      const PulauAudio = (() => {
+  const tracks = {
+    birds: { file: 'burung_kicau.mp3', baseVol: 0.22 },
+    river: { file: 'air_terjun.mp3',   baseVol: 0.14 },
+  };
+  const players = {};
+  let built = false;
+
+  function build() {
+    if (built) return;
+    built = true;
+    for (const [k, cfg] of Object.entries(tracks)) {
+      const a = new Audio(new URL(cfg.file, ASSET_BASE).href);
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = cfg.baseVol;
+      players[k] = a;
+    }
+  }
+
+  function playAll() {
+    build();
+    Object.values(players).forEach((a) => {
+      if (a.paused) a.play().catch(() => {});
+    });
+  }
+
+  function updateRiver(px, py) {
+    const river = players.river;
+    if (!river) return;
+    const dist = Math.hypot(px - WORLD_W * 0.78, py - WORLD_H * 0.82);
+    const near = Math.max(0, Math.min(1, 1 - dist / 520));
+    river.volume = Math.min(1, 0.14 + near * 0.56);
+  }
+
+  return { playAll, updateRiver };
+})();
+   function drawPlayerTag(ctx, sx, sy, zoom) {
+  const line1 = 'Tak Sogi Ken Andik ilmu';
+  const line2 = 'YASIN';
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.font = '600 10px monospace';
+  const w1 = ctx.measureText(line1).width;
+  ctx.font = 'bold 11px monospace';
+  const w2 = ctx.measureText(line2).width;
+
+  const padX = 10;
+  const boxW = Math.max(w1, w2) + padX * 2;
+  const boxH = 28;
+  const radius = 12;
+  const boxX = sx - boxW / 2;
+  const boxY = sy - 64 * zoom;
+
+  ctx.fillStyle = 'rgba(252, 246, 232, 0.94)';
+  ctx.strokeStyle = '#3b2414';
+  ctx.lineWidth = 1.8;
+
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+  } else {
+    ctx.rect(boxX, boxY, boxW, boxH);
+  }
+  ctx.fill();
+  ctx.stroke();
+
+  // Gelembung kecil arah lamunan ke kepala Yasin
+  const dots = [
+    { x: sx, y: boxY + boxH + 5, r: 3.4 },
+    { x: sx - 2, y: boxY + boxH + 12, r: 2.1 },
+  ];
+  for (const d of dots) {
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#24140a';
+  ctx.font = '600 10px monospace';
+  ctx.fillText(line1, sx, boxY + 9.5);
+
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText(line2, sx, boxY + 20.5);
+  ctx.restore();
+    }
 
       function buildCleanSprite(img) {
         try {
@@ -465,6 +555,9 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
         ctx.translate(-Math.floor(camX), -Math.floor(camY));
         drawWorld(now);
         ctx.restore();
+        const sx = (player.x - Math.floor(camX)) * zoom;
+        const sy = (player.y - Math.floor(camY)) * zoom;
+        drawPlayerTag(ctx, sx, sy, zoom);
 
         document.getElementById('hudCoins').textContent = String(coins);
         document.getElementById('hudHarvest').textContent = String(harvestCount);
@@ -515,6 +608,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           }
         }
 
+PulauAudio.updateRiver(player.x, player.y);
         render(now);
         requestAnimationFrame(loop);
       }
@@ -562,6 +656,7 @@ plots.set(key, { crop, state: 'planted', timer: 120 });
 
       let lastTargetBed = null;
 canvas.addEventListener('pointerdown', (e) => {
+  PulauAudio.playAll();
   const wx = e.clientX / zoom + camX;
   const wy = e.clientY / zoom + camY;
   const pickedBed = findBedAtWorld(wx, wy);
