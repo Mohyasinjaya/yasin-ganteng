@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Desa Bersama Ayah &amp; Ibuk - Pulau v2</title>
+  <style>
+    :root {
+      --bg: #0c4a6e;
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(255, 255, 255, 0.2);
+      --text: #f8fafc;
+      --accent: #22c55e;
+      --err: #ef4444;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #game {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      image-rendering: pixelated;
+    }
+    .hud {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .pill {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px 10px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(6px);
+    }
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.active {
+      background: #14532d;
+      border-color: var(--accent);
+    }
+    .actions {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .actions button {
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.92);
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      top: 64px;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      max-width: 92vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transition: opacity 0.2s;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .toast.show { opacity: 1; }
+    #auditModal {
+      display: none;
+      position: fixed;
+      inset: 12px;
+      z-index: 30;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      overflow: auto;
+      font-size: 12px;
+    }
+    #auditModal.open { display: block; }
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .audit-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      background: #11182e;
+    }
+    .ok { color: var(--accent); }
+    .fail { color: var(--err); }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="toast" class="toast"></div>
+
+  <div class="hud">
+    <div class="pill">
+      <span>Koin: <strong id="hudCoins">500</strong></span>
+      <span>Panen: <strong id="hudHarvest">0</strong></span>
+      <span id="hudAsset">Aset: 0/6</span>
+    </div>
+    <div class="pill">
+      <button id="toolFarm" class="active">Tani</button>
+      <button id="toolInspect">Cek</button>
+      <button id="btnAudit">Log</button>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button id="btnAction">Aksi</button>
+    <button id="btnClaim">Bonus $DSKU</button>
+  </div>
+
+  <div id="auditModal">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+      <strong>Audit Aset (assets/)</strong>
+      <div style="display:flex;gap:6px;">
+        <button id="btnSpriteMode">Sprite: 3x4</button>
+        <button id="btnBgMode">BG: Clean</button>
+        <button id="btnCloseAudit">Tutup</button>
+      </div>
+    </div>
+    <div id="auditSummary" style="margin-top:6px;"></div>
+    <div class="audit-grid" id="auditGrid"></div>
+  </div>
+
+  <script>
+    (() => {
+      const toastEl = document.getElementById('toast');
+      const showToast = (msg) => {
+        if (!toastEl) return;
+        toastEl.textContent = String(msg);
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      };
+
+      window.onerror = (msg, _src, line) => showToast('Err L' + line + ': ' + msg);
+      window.addEventListener('unhandledrejection', (ev) => {
+        const reason = ev && ev.reason;
+        showToast('Promise Err: ' + (reason && reason.message ? reason.message : reason));
+      });
+
+      const ASSET_BASE = new URL('./assets/', window.location.href).href;
+      const MAP_LAYERS = [
+  'tile_pulau_dasar_v5.png',
+  'tile_pulau_dasar_v4.png',
+  'tile_pulau_dasar_v3.png',
+  'tile_pulau_dasar_v2.png',
+  'tile_pulau_dasar_1.png'
+];
+      const PLAYER_FILE = 'yasin_walk_sheet.png';
+      const CROP_ASSETS = {
+  jagung: { seed: 'jagung_bibit.png', ripe: 'jagung_panin.png' }
+};
+const CROP_KEYS = Object.keys(CROP_ASSETS);
+const CROP_FILES = CROP_KEYS.flatMap(k => [CROP_ASSETS[k].seed, CROP_ASSETS[k].ripe]);
+const ALL_FILES = [...MAP_LAYERS, PLAYER_FILE, ...CROP_FILES];
+
+      const WORLD_W = 1024;
+      const WORLD_H = 1024;
+      const GRID = 16;
+      const CELL = WORLD_W / GRID;
+const FARM_BEDS = Object.freeze([
+  { id: "1",  rx: 0.1924, ry: 0.3350, rw: 0.0527, rh: 0.0527, actionX: 0.2188, actionY: 0.3614, locked: true },
+  { id: "2",  rx: 0.2588, ry: 0.3350, rw: 0.0508, rh: 0.0527, actionX: 0.2842, actionY: 0.3614, locked: true },
+  { id: "3",  rx: 0.3262, ry: 0.3350, rw: 0.0527, rh: 0.0527, actionX: 0.3525, actionY: 0.3614, locked: true },
+  { id: "4",  rx: 0.3936, ry: 0.3350, rw: 0.0537, rh: 0.0527, actionX: 0.4204, actionY: 0.3614, locked: true },
+  { id: "B1", rx: 0.7070, ry: 0.3154, rw: 0.0879, rh: 0.0390, actionX: 0.7510, actionY: 0.3349, locked: true },
+  { id: "B2", rx: 0.7070, ry: 0.3633, rw: 0.0879, rh: 0.0459, actionX: 0.7510, actionY: 0.3863, locked: true },
+  { id: "C1", rx: 0.3140, ry: 0.4688, rw: 0.0879, rh: 0.0615, actionX: 0.3579, actionY: 0.4996, locked: true },
+  { id: "C2", rx: 0.4141, ry: 0.4678, rw: 0.0518, rh: 0.0586, actionX: 0.4400, actionY: 0.4971, locked: true },
+  { id: "C3", rx: 0.3140, ry: 0.5440, rw: 0.0879, rh: 0.0485, actionX: 0.3579, actionY: 0.5683, locked: true },
+  { id: "C4", rx: 0.4141, ry: 0.5440, rw: 0.0518, rh: 0.0475, actionX: 0.4400, actionY: 0.5678, locked: true },
+  { id: "D1", rx: 0.5322, ry: 0.4688, rw: 0.0537, rh: 0.0596, actionX: 0.5591, actionY: 0.4986, locked: true },
+  { id: "D2", rx: 0.6015, ry: 0.4688, rw: 0.0537, rh: 0.0596, actionX: 0.6284, actionY: 0.4986, locked: true },
+  { id: "D3", rx: 0.5322, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.5591, actionY: 0.5678, locked: true },
+  { id: "D4", rx: 0.6015, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.6284, actionY: 0.5678, locked: true },
+]);
+const DEBUG_BEDS = false;
+function findBedAtWorld(wx, wy) {
+  const rx = wx / WORLD_W, ry = wy / WORLD_H;
+  return FARM_BEDS.find(b => rx >= b.rx && rx <= b.rx + b.rw && ry >= b.ry && ry <= b.ry + b.rh) || null;
+}
+      const images = new Map();
+      const statusMap = new Map();
+      let cleanPlayerCanvas = null;
+
+      function buildCleanSprite(img) {
+        try {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          const sctx = c.getContext('2d');
+          sctx.drawImage(img, 0, 0);
+          const data = sctx.getImageData(0, 0, c.width, c.height);
+          const px = data.data;
+          const w = c.width;
+          const h = c.height;
+          const seen = new Uint8Array(w * h);
+          const q = [];
+
+          const isBg = (idx) => {
+            const i = idx * 4;
+            const r = px[i];
+            const g = px[i + 1];
+            const b = px[i + 2];
+            const a = px[i + 3];
+            if (a === 0) return true;
+            const maxC = Math.max(r, g, b);
+            const minC = Math.min(r, g, b);
+            return minC > 210 && (maxC - minC) < 24;
+          };
+
+          for (let x = 0; x < w; x++) {
+            q.push(x, (h - 1) * w + x);
+          }
+          for (let y = 0; y < h; y++) {
+            q.push(y * w, y * w + (w - 1));
+          }
+
+          while (q.length) {
+            const idx = q.pop();
+            if (seen[idx] || !isBg(idx)) continue;
+            seen[idx] = 1;
+            px[idx * 4 + 3] = 0;
+            const x = idx % w;
+            const y = (idx / w) | 0;
+            if (x > 0) q.push(idx - 1);
+            if (x < w - 1) q.push(idx + 1);
+            if (y > 0) q.push(idx - w);
+            if (y < h - 1) q.push(idx + w);
+          }
+
+          sctx.putImageData(data, 0, 0);
+          return c;
+        } catch (_e) {
+          return null;
+        }
+      }
+
+      function loadAssets() {
+        return Promise.all(
+          ALL_FILES.map((file) => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                images.set(file, img);
+                statusMap.set(file, { ok: true, w: img.naturalWidth, h: img.naturalHeight });
+                if (file === PLAYER_FILE) cleanPlayerCanvas = buildCleanSprite(img);
+              } else {
+                statusMap.set(file, { ok: false, reason: 'empty' });
+              }
+              resolve();
+            };
+            img.onerror = () => {
+              statusMap.set(file, { ok: false, reason: '404' });
+              resolve();
+            };
+            img.src = ASSET_BASE + encodeURIComponent(file);
+          }))
+        );
+      }
+
+      function getActiveMapImage() {
+        for (const file of MAP_LAYERS) {
+          const img = images.get(file);
+          if (img) return img;
+        }
+        return null;
+      }
+
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      const player = {
+        x: WORLD_W * 0.5,
+        y: WORLD_H * 0.62,
+        targetX: null,
+        targetY: null,
+        speed: 210,
+        radius: 14,
+        dir: 0,
+        frame: 1,
+        anim: 0
+      };
+
+      const plots = new Map();
+      let coins = Number(localStorage.getItem('dsku_coins')) || 500;
+      let harvestCount = Number(localStorage.getItem('dsku_harvest')) || 0;
+      let mode = 'farm';
+      let spriteMode = 'grid3x4';
+      let cleanBg = true;
+      let tapRing = null;
+      let zoom = 1;
+      let camX = 0;
+      let camY = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+        canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.imageSmoothingEnabled = false;
+
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        zoom = Math.max(0.85, Math.min(1.6, Math.max(vw / 560, vh / 920)));
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function updateCamera() {
+        const vw = window.innerWidth / zoom;
+        const vh = window.innerHeight / zoom;
+        if (WORLD_W <= vw) camX = (WORLD_W - vw) / 2;
+        else camX = Math.max(0, Math.min(WORLD_W - vw, player.x - vw / 2));
+
+        if (WORLD_H <= vh) camY = (WORLD_H - vh) / 2;
+        else camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
+      }
+
+      function drawWorld(now) {
+        const mapImg = getActiveMapImage();
+        if (mapImg) {
+          ctx.drawImage(mapImg, 0, 0, WORLD_W, WORLD_H);
+        } else {
+          ctx.fillStyle = '#1d6fa5';
+          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        }
+
+        for (const [key, plot] of plots.entries()) {
+  const bed = FARM_BEDS.find((b) => b.id === key);
+  if (!bed) continue;
+
+  const bx = bed.rx * WORLD_W;
+  const by = bed.ry * WORLD_H;
+  const bw = bed.rw * WORLD_W;
+  const bh = bed.rh * WORLD_H;
+
+  const ready = plot.state === 'ready';
+  const cropDef = CROP_ASSETS[plot.crop] || CROP_ASSETS.jagung;
+  const file = ready ? cropDef.ripe : cropDef.seed;
+  const sprite = images.get(file);
+
+  if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+    const cols = 4, rows = 2, pad = 2;
+const cellW = (bw - pad * (cols + 1)) / cols;
+const cellH = (bh - pad * (rows + 1)) / rows;
+for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+  ctx.drawImage(sprite, bx + pad + c * (cellW + pad), by + pad + r * (cellH + pad), cellW, cellH);
+  } else {
+    ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.45)' : 'rgba(34, 197, 94, 0.35)';
+    ctx.fillRect(bx, by, bw, bh);
+  }
+
+  ctx.fillStyle = '#fff72a';
+  ctx.font = 'bold 11px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText(ready ? 'PANEN' : `${Math.max(1, Math.ceil(plot.timer))}s`, bx + bw / 2, by - 3);
+        }
+
+        if (tapRing && now - tapRing.t < 650) {
+          const p = (now - tapRing.t) / 650;
+          ctx.strokeStyle = `rgba(250, 204, 21, ${1 - p})`;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(tapRing.x, tapRing.y, 12 + p * 22, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+        ctx.beginPath();
+        ctx.ellipse(player.x, player.y + 10, 14, 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const rawSheet = images.get(PLAYER_FILE);
+        const sheet = cleanBg && cleanPlayerCanvas ? cleanPlayerCanvas : rawSheet;
+        if (sheet) {
+          if (spriteMode === 'full') {
+            ctx.drawImage(sheet, Math.floor(player.x - 36), Math.floor(player.y - 72), 72, 72);
+          } else {
+            const fw = Math.floor(sheet.width / 3);
+            const fh = Math.floor(sheet.height / 4);
+            const drawW = 48;
+            const drawH = Math.round(drawW * (fh / Math.max(1, fw)));
+            ctx.drawImage(
+              sheet,
+              player.frame * fw,
+              player.dir * fh,
+              fw,
+              fh,
+              Math.floor(player.x - drawW / 2),
+              Math.floor(player.y - drawH + 14),
+              drawW,
+              drawH
+            );
+          }
+        } else {
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function render(now) {
+        updateCamera();
+        ctx.fillStyle = '#0c4a6e';
+        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+        ctx.save();
+        ctx.scale(zoom, zoom);
+        ctx.translate(-Math.floor(camX), -Math.floor(camY));
+        drawWorld(now);
+        ctx.restore();
+
+        document.getElementById('hudCoins').textContent = String(coins);
+        document.getElementById('hudHarvest').textContent = String(harvestCount);
+      }
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+
+        let moving = false;
+        if (player.targetX !== null && player.targetY !== null) {
+          const dx = player.targetX - player.x;
+          const dy = player.targetY - player.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 4) {
+            player.x = player.targetX;
+            player.y = player.targetY;
+            player.targetX = null;
+            player.targetY = null;
+          } else {
+            moving = true;
+            const step = Math.min(dist, player.speed * dt);
+            player.x += (dx / dist) * step;
+            player.y += (dy / dist) * step;
+            player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
+          }
+        }
+
+        if (moving) {
+          player.anim += dt;
+          if (player.anim > 0.14) {
+            player.frame = (player.frame + 1) % 3;
+            player.anim = 0;
+          }
+        } else {
+          player.frame = 1;
+          player.anim = 0;
+        }
+
+        for (const plot of plots.values()) {
+          if (plot.state === 'planted') {
+            plot.timer -= dt;
+            if (plot.timer <= 0) {
+              plot.timer = 0;
+              plot.state = 'ready';
+            }
+          }
+        }
+
+        render(now);
+        requestAnimationFrame(loop);
+      }
+
+      function doActionAt(wx, wy) {
+  const bed = findBedAtWorld(wx, wy);
+  if (!bed) {
+    showToast('Arahkan ke petak tanah');
+    return;
+  }
+
+  player.targetX = bed.actionX * WORLD_W;
+  player.targetY = bed.actionY * WORLD_H;
+
+  const key = bed.id;
+  const existing = plots.get(key);
+
+        if (mode === 'inspect') {
+          showToast(existing ? (existing.state === 'ready' ? 'Siap panen!' : `Tumbuh ${Math.ceil(existing.timer)}s`) : `Petak (${gx},${gy})`);
+          return;
+        }
+        if (existing && existing.state === 'ready') {
+          plots.delete(key);
+          coins += 40;
+          harvestCount += 1;
+          localStorage.setItem('dsku_coins', String(coins));
+          localStorage.setItem('dsku_harvest', String(harvestCount));
+          showToast('Panen +40 koin');
+          return;
+        }
+        if (!existing) {
+          if (coins < 15) {
+            showToast('Koin kurang (butuh 15)');
+            return;
+          }
+          coins -= 15;
+          const crop = CROP_KEYS[harvestCount % CROP_KEYS.length];
+plots.set(key, { crop, state: 'planted', timer: 120 });
+          localStorage.setItem('dsku_coins', String(coins));
+          showToast('Bibit ditanam (-15)');
+        } else {
+          showToast('Tunggu bibit matang');
+        }
+      }
+
+      let lastTargetBed = null;
+canvas.addEventListener('pointerdown', (e) => {
+  const wx = e.clientX / zoom + camX;
+  const wy = e.clientY / zoom + camY;
+  const pickedBed = findBedAtWorld(wx, wy);
+  if (pickedBed) lastTargetBed = pickedBed;
+  player.targetX = Math.max(24, Math.min(WORLD_W - 24, wx));
+  player.targetY = Math.max(24, Math.min(WORLD_H - 24, wy));
+  tapRing = { x: player.targetX, y: player.targetY, t: performance.now() };
+});
+
+document.getElementById('btnAction').addEventListener('click', () => {
+  if (lastTargetBed) {
+    doActionAt(lastTargetBed.actionX * WORLD_W, lastTargetBed.actionY * WORLD_H);
+  } else {
+    doActionAt(player.x, player.y);
+  }
+});
+
+      document.getElementById('btnClaim').addEventListener('click', () => {
+        if (localStorage.getItem('dsku_bonus') === '1') {
+          showToast('Bonus sudah diklaim');
+          return;
+        }
+        coins += 500;
+        localStorage.setItem('dsku_bonus', '1');
+        localStorage.setItem('dsku_coins', String(coins));
+        showToast('Bonus +500 $DSKU');
+      });
+
+      const setMode = (nextMode, activeId) => {
+        mode = nextMode;
+        document.getElementById('toolFarm').classList.toggle('active', activeId === 'toolFarm');
+        document.getElementById('toolInspect').classList.toggle('active', activeId === 'toolInspect');
+      };
+      document.getElementById('toolFarm').addEventListener('click', () => setMode('farm', 'toolFarm'));
+      document.getElementById('toolInspect').addEventListener('click', () => setMode('inspect', 'toolInspect'));
+
+      const modal = document.getElementById('auditModal');
+      const btnSpriteMode = document.getElementById('btnSpriteMode');
+      const btnBgMode = document.getElementById('btnBgMode');
+
+      btnSpriteMode.addEventListener('click', () => {
+        spriteMode = spriteMode === 'grid3x4' ? 'full' : 'grid3x4';
+        btnSpriteMode.textContent = spriteMode === 'grid3x4' ? 'Sprite: 3x4' : 'Sprite: Utuh';
+      });
+      btnBgMode.addEventListener('click', () => {
+        cleanBg = !cleanBg;
+        btnBgMode.textContent = cleanBg ? 'BG: Clean' : 'BG: Raw';
+      });
+
+      document.getElementById('btnAudit').addEventListener('click', () => {
+        const entries = [...statusMap.entries()];
+        const okCount = entries.filter(([, v]) => v.ok).length;
+        document.getElementById('auditSummary').textContent = `Aset OK: ${okCount}/${entries.length}`;
+        document.getElementById('auditGrid').innerHTML = entries.map(([name, s]) => `
+          <div class="audit-item">
+            <div><strong>${name}</strong></div>
+            <div class="${s.ok ? 'ok' : 'fail'}">${s.ok ? `OK (${s.w}x${s.h})` : `FAIL (${s.reason})`}</div>
+          </div>
+        `).join('');
+        modal.classList.add('open');
+      });
+      document.getElementById('btnCloseAudit').addEventListener('click', () => modal.classList.remove('open'));
+
+      loadAssets().then(() => {
+        const okCount = [...statusMap.values()].filter((v) => v.ok).length;
+        document.getElementById('hudAsset').textContent = `Aset: ${okCount}/${ALL_FILES.length}`;
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
