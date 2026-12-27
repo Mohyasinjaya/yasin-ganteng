@@ -271,7 +271,7 @@ function findBedAtWorld(wx, wy) {
 
   return { playAll, updateRiver };
 })();
-    function drawPlayerTag(ctx, sx, sy, zoom) {
+   function drawPlayerTag(ctx, sx, sy, zoom) {
   const line1 = 'Tak Sogi Ken Andik ilmu';
   const line2 = 'YASIN';
 
@@ -279,31 +279,51 @@ function findBedAtWorld(wx, wy) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  ctx.font = '600 11px monospace';
+  ctx.font = '600 10px monospace';
   const w1 = ctx.measureText(line1).width;
-  ctx.font = 'bold 12px monospace';
+  ctx.font = 'bold 11px monospace';
   const w2 = ctx.measureText(line2).width;
 
-  const padX = 8;
+  const padX = 10;
   const boxW = Math.max(w1, w2) + padX * 2;
-  const boxH = 30;
+  const boxH = 28;
+  const radius = 12;
   const boxX = sx - boxW / 2;
-  const boxY = sy - 58 * zoom;
+  const boxY = sy - 64 * zoom;
 
-  ctx.fillStyle = 'rgba(248, 236, 204, 0.94)';
+  ctx.fillStyle = 'rgba(252, 246, 232, 0.94)';
   ctx.strokeStyle = '#3b2414';
-  ctx.lineWidth = 2;
-  ctx.fillRect(boxX, boxY, boxW, boxH);
-  ctx.strokeRect(boxX, boxY, boxW, boxH);
+  ctx.lineWidth = 1.8;
+
+  ctx.beginPath();
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(boxX, boxY, boxW, boxH, radius);
+  } else {
+    ctx.rect(boxX, boxY, boxW, boxH);
+  }
+  ctx.fill();
+  ctx.stroke();
+
+  // Gelembung kecil arah lamunan ke kepala Yasin
+  const dots = [
+    { x: sx, y: boxY + boxH + 5, r: 3.4 },
+    { x: sx - 2, y: boxY + boxH + 12, r: 2.1 },
+  ];
+  for (const d of dots) {
+    ctx.beginPath();
+    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 
   ctx.fillStyle = '#24140a';
-  ctx.font = '600 11px monospace';
-  ctx.fillText(line1, sx, boxY + 10);
+  ctx.font = '600 10px monospace';
+  ctx.fillText(line1, sx, boxY + 9.5);
 
-  ctx.font = 'bold 12px monospace';
-  ctx.fillText(line2, sx, boxY + 22);
+  ctx.font = 'bold 11px monospace';
+  ctx.fillText(line2, sx, boxY + 20.5);
   ctx.restore();
-      }
+    }
 
       function buildCleanSprite(img) {
         try {
