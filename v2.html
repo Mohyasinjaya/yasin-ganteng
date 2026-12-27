@@ -197,6 +197,7 @@
   'tile_pulau_dasar_v3.png',
   'tile_pulau_dasar_v2.png',
   'tile_pulau_dasar_1.png'
+];
       const PLAYER_FILE = 'yasin_walk_sheet.png';
       const CROP_ASSETS = {
   jagung: { seed: 'jagung_bibit.png', ripe: 'jagung_panin.png' }
@@ -224,7 +225,7 @@ const FARM_BEDS = Object.freeze([
   { id: "D2", rx: 0.6015, ry: 0.4688, rw: 0.0537, rh: 0.0596, actionX: 0.6284, actionY: 0.4986, locked: true },
   { id: "D3", rx: 0.5322, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.5591, actionY: 0.5678, locked: true },
   { id: "D4", rx: 0.6015, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.6284, actionY: 0.5678, locked: true },
-]);      
+]);
 const DEBUG_BEDS = false;
 function findBedAtWorld(wx, wy) {
   const rx = wx / WORLD_W, ry = wy / WORLD_H;
@@ -392,19 +393,7 @@ function findBedAtWorld(wx, wy) {
   const sprite = images.get(file);
 
   if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-    const cols = 3;
-  const rows = 2;
-  const pad = 2;
-  const cellW = (bw - pad * (cols + 1)) / cols;
-  const cellH = (bh - pad * (rows + 1)) / rows;
-
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const dx = bx + pad + c * (cellW + pad);
-      const dy = by + pad + r * (cellH + pad);
-      ctx.drawImage(sprite, dx, dy, cellW, cellH);
-    }
-  }
+    ctx.drawImage(sprite, bx, by, bw, bh);
   } else {
     ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.45)' : 'rgba(34, 197, 94, 0.35)';
     ctx.fillRect(bx, by, bw, bh);
@@ -461,6 +450,7 @@ function findBedAtWorld(wx, wy) {
           ctx.fill();
         }
       }
+
       function render(now) {
         updateCamera();
         ctx.fillStyle = '#0c4a6e';
@@ -558,7 +548,7 @@ function findBedAtWorld(wx, wy) {
           }
           coins -= 15;
           const crop = CROP_KEYS[harvestCount % CROP_KEYS.length];
-plots.set(key, { crop, state: 'planted', timer: 120 });
+plots.set(key, { crop, state: 'planted', timer: 5 });
           localStorage.setItem('dsku_coins', String(coins));
           showToast('Bibit ditanam (-15)');
         } else {
