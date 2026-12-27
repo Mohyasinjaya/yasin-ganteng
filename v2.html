@@ -271,6 +271,39 @@ function findBedAtWorld(wx, wy) {
 
   return { playAll, updateRiver };
 })();
+    function drawPlayerTag(ctx, sx, sy, zoom) {
+  const line1 = 'Tak Sogi Ken Andik ilmu';
+  const line2 = 'YASIN';
+
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.font = '600 11px monospace';
+  const w1 = ctx.measureText(line1).width;
+  ctx.font = 'bold 12px monospace';
+  const w2 = ctx.measureText(line2).width;
+
+  const padX = 8;
+  const boxW = Math.max(w1, w2) + padX * 2;
+  const boxH = 30;
+  const boxX = sx - boxW / 2;
+  const boxY = sy - 58 * zoom;
+
+  ctx.fillStyle = 'rgba(248, 236, 204, 0.94)';
+  ctx.strokeStyle = '#3b2414';
+  ctx.lineWidth = 2;
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+  ctx.fillStyle = '#24140a';
+  ctx.font = '600 11px monospace';
+  ctx.fillText(line1, sx, boxY + 10);
+
+  ctx.font = 'bold 12px monospace';
+  ctx.fillText(line2, sx, boxY + 22);
+  ctx.restore();
+      }
 
       function buildCleanSprite(img) {
         try {
@@ -502,6 +535,9 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
         ctx.translate(-Math.floor(camX), -Math.floor(camY));
         drawWorld(now);
         ctx.restore();
+        const sx = (player.x - Math.floor(camX)) * zoom;
+        const sy = (player.y - Math.floor(camY)) * zoom;
+        drawPlayerTag(ctx, sx, sy, zoom);
 
         document.getElementById('hudCoins').textContent = String(coins);
         document.getElementById('hudHarvest').textContent = String(harvestCount);
