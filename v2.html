@@ -573,6 +573,97 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           ctx.fill();
         }
       }
+      function updateVillagers(dt) {
+  const stepDt = Math.min(0.05, dt || 0.016);
+  for (const v of VILLAGERS) {
+    if (v.pause > 0) {
+      v.pause -= stepDt;
+      continue;
+    }
+    const wx = v.x * WORLD_W;
+    const wy = v.y * WORLD_H;
+    const ttx = v.tx * WORLD_W;
+    const tty = v.ty * WORLD_H;
+    const dx = ttx - wx;
+    const dy = tty - wy;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 6) {
+      const next = VILLAGE_SPOTS[Math.floor(Math.random() * VILLAGE_SPOTS.length)];
+      v.tx = next[0];
+      v.ty = next[1];
+      v.pause = 1.5 + Math.random() * 2.5;
+      continue;
+    }
+    v.dir = dx >= 0 ? 1 : -1;
+    const move = Math.min(dist, v.speed * stepDt);
+    v.x = (wx + (dx / dist) * move) / WORLD_W;
+    v.y = (wy + (dy / dist) * move) / WORLD_H;
+  }
+}
+
+function drawVillagers(ctx) {
+  const drawW = 36;
+  const drawH = 54;
+
+  for (const v of VILLAGERS) {
+    const px = v.x * WORLD_W;
+    const py = v.y * WORLD_H;
+    const topY = py - drawH + 10;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 8, 10, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (v.ready && v.img) {
+      ctx.imageSmoothingEnabled = false;
+      if (v.dir < 0) {
+        ctx.save();
+        ctx.translate(px, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(v.img, -drawW / 2, topY, drawW, drawH);
+        ctx.restore();
+      } else {
+        ctx.drawImage(v.img, px - drawW / 2, topY, drawW, drawH);
+      }
+    } else {
+      ctx.fillStyle = v.color;
+      ctx.beginPath();
+      ctx.arc(px, py - 2, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const label = v.name;
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const padX = 6;
+    const boxH = 15;
+    const boxW = ctx.measureText(label).width + padX * 2;
+    const labelY = topY - 10;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(px - boxW / 2, labelY - boxH / 2, boxW, boxH, 6);
+    } else {
+      ctx.rect(px - boxW / 2, labelY - boxH / 2, boxW, boxH);
+    }
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(label, px, labelY + 0.5);
+
+    ctx.restore();
+  }
+}
 
       function render(now) {
         updateCamera();
@@ -583,6 +674,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
         ctx.scale(zoom, zoom);
         ctx.translate(-Math.floor(camX), -Math.floor(camY));
         drawWorld(now);
+        drawVillagers(ctx);
         ctx.restore();
         const sx = (player.x - Math.floor(camX)) * zoom;
         const sy = (player.y - Math.floor(camY)) * zoom;
@@ -596,6 +688,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
       function loop(now) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
+        updateVillagers(dt);
 
         let moving = false;
         if (player.targetX !== null && player.targetY !== null) {
