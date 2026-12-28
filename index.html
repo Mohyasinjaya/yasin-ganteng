@@ -234,19 +234,21 @@ const DEBUG_BEDS = false;
       const VILLAGER_BASE = new URL('./assets/', window.location.href).href;
 
 const VILLAGERS = [
-  { name: 'Ahmadi',      file: 'ahmadi.png',      x: 0.28, y: 0.56, tx: 0.44, ty: 0.58, speed: 26, pause: 0,   dir: 1,  color: '#e07a5f', img: null, ready: false },
-  { name: 'Hoddin',      file: 'hoddin.png',      x: 0.62, y: 0.48, tx: 0.50, ty: 0.62, speed: 22, pause: 1.2, dir: -1, color: '#3d405b', img: null, ready: false },
-  { name: 'Pak Rofieh',  file: 'pak_rofieh.png',  x: 0.36, y: 0.72, tx: 0.66, ty: 0.68, speed: 30, pause: 0.6, dir: 1,  color: '#2a9d8f', img: null, ready: false },
-  { name: 'Buk Basia',   file: 'buk_basia.png',   x: 0.48, y: 0.52, tx: 0.32, ty: 0.64, speed: 20, pause: 1.8, dir: -1, color: '#f2cc8f', img: null, ready: false },
-  { name: 'Puk Khosiah', file: 'puk_khosiah.png', x: 0.55, y: 0.60, tx: 0.72, ty: 0.56, speed: 32, pause: 0.8, dir: 1,  color: '#f15bb5', img: null, ready: false },
-  { name: 'Buk Ije',     file: 'buk_ije.png',     x: 0.70, y: 0.66, tx: 0.54, ty: 0.74, speed: 28, pause: 0.4, dir: -1, color: '#457b9d', img: null, ready: false },
-  { name: 'Buk Suli',    file: 'buk_suli.png',    x: 0.25, y: 0.68, tx: 0.42, ty: 0.72, speed: 18, pause: 2.2, dir: 1,  color: '#9b5de5', img: null, ready: false },
-  { name: 'Kak Bahri',   file: 'kak_bahri.png',   x: 0.40, y: 0.50, tx: 0.60, ty: 0.52, speed: 24, pause: 1.5, dir: 1,  color: '#00bbf9', img: null, ready: false }
+  { name: 'Ahmadi',      file: 'ahmadi.png',      x: 0.12, y: 0.26, tx: 0.26, ty: 0.20, speed: 26, pause: 0,   dir: 1 },
+  { name: 'Hoddin',      file: 'hoddin.png',      x: 0.86, y: 0.28, tx: 0.68, ty: 0.22, speed: 22, pause: 1.2, dir: -1 },
+  { name: 'Pak Rofieh',  file: 'pak_rofieh.png',  x: 0.14, y: 0.74, tx: 0.30, ty: 0.42, speed: 30, pause: 0.6, dir: 1 },
+  { name: 'Buk Hasia',   file: 'buk_basia.png',   x: 0.46, y: 0.20, tx: 0.52, ty: 0.40, speed: 20, pause: 1.8, dir: -1 },
+  { name: 'Buk Khosiah', file: 'puk_khosiah.png', x: 0.88, y: 0.54, tx: 0.74, ty: 0.46, speed: 32, pause: 0.8, dir: 1 },
+  { name: 'Buk Ije',     file: 'buk_ije.png',     x: 0.86, y: 0.84, tx: 0.72, ty: 0.80, speed: 28, pause: 0.4, dir: -1 },
+  { name: 'Buk Suli',    file: 'buk_suli.png',    x: 0.12, y: 0.48, tx: 0.34, ty: 0.78, speed: 18, pause: 2.2, dir: 1 },
+  { name: 'Kak Bahri',   file: 'kak_bahri.png',   x: 0.54, y: 0.76, tx: 0.88, ty: 0.84, speed: 24, pause: 1.5, dir: 1 }
 ];
 
 const VILLAGE_SPOTS = [
-  [0.24, 0.52], [0.38, 0.60], [0.52, 0.54], [0.68, 0.62],
-  [0.58, 0.74], [0.34, 0.74], [0.46, 0.66], [0.72, 0.56]
+  [0.10, 0.24], [0.26, 0.20], [0.46, 0.18], [0.68, 0.22], [0.88, 0.28],
+  [0.12, 0.46], [0.30, 0.42], [0.52, 0.40], [0.74, 0.46], [0.90, 0.54],
+  [0.14, 0.72], [0.34, 0.78], [0.54, 0.74], [0.72, 0.80], [0.88, 0.84],
+  [0.24, 0.90]
 ];
 
 for (const v of VILLAGERS) {
