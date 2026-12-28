@@ -490,6 +490,7 @@ function toggleFarmMode() {
     showToast(farmMode === 'auto' ? 'Agen AI: Auto Tani aktif' : 'Mode Manual aktif');
   }
 }
+      window.toggleFarmMode = toggleFarmMode;
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
