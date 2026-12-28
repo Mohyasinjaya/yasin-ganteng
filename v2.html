@@ -478,6 +478,17 @@ function findBedAtWorld(wx, wy) {
       let zoom = 1;
       let camX = 0;
       let camY = 0;
+      let farmMode = 'manual'; // 'manual' | 'auto'
+let autoFarmTimer = 0;
+
+function toggleFarmMode() {
+  farmMode = farmMode === 'manual' ? 'auto' : 'manual';
+  const btn = document.getElementById('btnFarmMode');
+  if (btn) btn.textContent = farmMode === 'auto' ? 'Mode: Auto' : 'Mode: Manual';
+  if (typeof showToast === 'function') {
+    showToast(farmMode === 'auto' ? 'Agen AI: Auto Tani aktif' : 'Mode Manual aktif');
+  }
+}
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
