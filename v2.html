@@ -578,6 +578,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
   for (const v of VILLAGERS) {
     if (v.pause > 0) {
       v.pause -= stepDt;
+      v.moving = false;
       continue;
     }
     const wx = v.x * WORLD_W;
@@ -595,6 +596,9 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
       continue;
     }
     v.dir = dx >= 0 ? 1 : -1;
+    v.moving = true;
+v.anim = (v.anim || 0) + stepDt;
+v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
     const move = Math.min(dist, v.speed * stepDt);
     v.x = (wx + (dx / dist) * move) / WORLD_W;
     v.y = (wy + (dy / dist) * move) / WORLD_H;
@@ -619,15 +623,22 @@ function drawVillagers(ctx) {
 
     if (v.ready && v.img) {
       ctx.imageSmoothingEnabled = false;
-      if (v.dir < 0) {
-        ctx.save();
-        ctx.translate(px, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(v.img, -drawW / 2, topY, drawW, drawH);
-        ctx.restore();
-      } else {
-        ctx.drawImage(v.img, px - drawW / 2, topY, drawW, drawH);
-      }
+      const cols = 3, rows = 4;
+const fw = v.img.naturalWidth / cols;
+const fh = v.img.naturalHeight / rows;
+const col = v.moving ? Math.floor((v.anim || 0) * 7) % cols : 1;
+const row = v.row ?? 0;
+ctx.drawImage(
+  v.img,
+  col * fw,
+  row * fh,
+  fw,
+  fh,
+  Math.floor(px - drawW / 2),
+  Math.floor(topY),
+  drawW,
+  drawH
+);
     } else {
       ctx.fillStyle = v.color;
       ctx.beginPath();
