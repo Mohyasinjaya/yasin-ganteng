@@ -152,6 +152,7 @@
       <button id="toolFarm" class="active">Tani</button>
       <button id="toolInspect">Cek</button>
       <button id="btnAudit">Log</button>
+      <button id="btnFarmMode" type="button" onclick="toggleFarmMode()">Mode: Manual</button>
     </div>
   </div>
 
@@ -200,7 +201,11 @@
 ];
       const PLAYER_FILE = 'yasin_walk_sheet.png';
       const CROP_ASSETS = {
-  jagung: { seed: 'jagung_bibit.png', ripe: 'jagung_panin.png' }
+  jagung: { seed: 'jagung_bibit.png', ripe: 'jagung_panin.png' },
+  padi:   { seed: 'padi_bibit.png',   ripe: 'padi_panin.png' },
+  wortel: { seed: 'wortel_bibit.png', ripe: 'wortel_panin.png' },
+  lobak:  { seed: 'lobak_bibit.png',  ripe: 'lobak_panin.png' },
+  tomat:  { seed: 'tomat_bibit.png',  ripe: 'tomat_panin.png' },
 };
 const CROP_KEYS = Object.keys(CROP_ASSETS);
 const CROP_FILES = CROP_KEYS.flatMap(k => [CROP_ASSETS[k].seed, CROP_ASSETS[k].ripe]);
@@ -227,6 +232,46 @@ const FARM_BEDS = Object.freeze([
   { id: "D4", rx: 0.6015, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.6284, actionY: 0.5678, locked: true },
 ]);
 const DEBUG_BEDS = false;
+      const VILLAGER_BASE = new URL('./assets/', window.location.href).href;
+
+const VILLAGERS = [
+  { name: 'Ahmadi',        role: 'farmer', file: 'ahmadi.png',                  x: 0.12, y: 0.26, tx: 0.26, ty: 0.20, speed: 26, pause: 0,   dir: 1 },
+  { name: 'Hoddin',        role: 'social', file: 'hoddin.png',                  x: 0.86, y: 0.28, tx: 0.68, ty: 0.22, speed: 22, pause: 1.2, dir: -1 },
+  { name: 'Pak Rofieh',    role: 'farmer', file: 'pak_rofieh.png',              x: 0.14, y: 0.74, tx: 0.30, ty: 0.42, speed: 30, pause: 0.6, dir: 1 },
+  { name: 'Buk Hasia',     role: 'social', file: 'buk_hasia.png',               x: 0.46, y: 0.20, tx: 0.52, ty: 0.40, speed: 20, pause: 1.8, dir: -1 },
+  { name: 'Buk Khosiah',   role: 'social', file: 'buk_khosiah.png',             x: 0.88, y: 0.54, tx: 0.74, ty: 0.46, speed: 32, pause: 0.8, dir: 1 },
+  { name: 'Buk Ije',       role: 'farmer', file: 'buk_ije.png',                 x: 0.86, y: 0.84, tx: 0.72, ty: 0.80, speed: 28, pause: 0.4, dir: -1 },
+  { name: 'Buk Suli',      role: 'social', file: 'buk_suli.png',                x: 0.12, y: 0.48, tx: 0.34, ty: 0.78, speed: 18, pause: 2.2, dir: 1 },
+  { name: 'Rayyanza',      role: 'social', file: 'rayyanza.png',                x: 0.22, y: 0.30, tx: 0.46, ty: 0.18, speed: 25, pause: 0.5, dir: 1 },
+  { name: 'Revaldo',       role: 'social', file: 'revaldo.png',                 x: 0.76, y: 0.24, tx: 0.88, ty: 0.28, speed: 27, pause: 1.0, dir: -1 },
+  { name: 'Aeva Pamela',   role: 'social', file: 'aeva_pamela.png',             x: 0.32, y: 0.62, tx: 0.14, ty: 0.72, speed: 23, pause: 1.4, dir: -1 },
+  { name: 'Ilham',         role: 'farmer', file: 'ilham.png',                   x: 0.64, y: 0.36, tx: 0.52, ty: 0.40, speed: 29, pause: 0.7, dir: 1 },
+  { name: 'Ila',           role: 'social', file: 'ila.png',                     x: 0.48, y: 0.86, tx: 0.24, ty: 0.90, speed: 21, pause: 1.6, dir: -1 },
+  { name: 'Burung Pipit',  role: 'bird',   file: 'burung_pipit_terbang.png',    x: 0.18, y: 0.22, tx: 0.88, ty: 0.28, speed: 46, pause: 0.2, dir: 1 },
+  { name: 'Burung Falcon', role: 'bird',   file: 'burung_falcon_terbang.png',   x: 0.82, y: 0.18, tx: 0.10, ty: 0.24, speed: 52, pause: 0.2, dir: -1 },
+  { name: 'Burung Finex',  role: 'bird',   file: 'burung_finex_terbang.png',    x: 0.50, y: 0.16, tx: 0.90, ty: 0.54, speed: 48, pause: 0.3, dir: 1 },
+  { name: 'Singa',         role: 'beast',  file: 'singa.png',                   x: 0.78, y: 0.72, tx: 0.54, ty: 0.74, speed: 30, pause: 1.2, dir: -1 },
+  { name: 'Sapi',          role: 'beast',  file: 'sapi.png',                    x: 0.28, y: 0.52, tx: 0.12, ty: 0.46, speed: 15, pause: 2.5, dir: 1 },
+  { name: 'Kambing',       role: 'beast',  file: 'kambing.png',                 x: 0.66, y: 0.60, tx: 0.74, ty: 0.46, speed: 19, pause: 2.0, dir: -1 },
+  { name: 'Kucing',        role: 'beast',  file: 'kucing.png',                  x: 0.42, y: 0.44, tx: 0.30, ty: 0.42, speed: 28, pause: 1.1, dir: 1 },
+  { name: 'Ayam',          role: 'beast',  file: 'ayam.png',                    x: 0.58, y: 0.82, tx: 0.72, ty: 0.80, speed: 22, pause: 0.9, dir: 1 },
+  { name: 'Kak Bahri',     role: 'social', file: 'kak_bahri.png',               x: 0.54, y: 0.76, tx: 0.88, ty: 0.84, speed: 24, pause: 1.5, dir: 1 }
+];
+
+const VILLAGE_SPOTS = [
+  [0.10, 0.24], [0.26, 0.20], [0.46, 0.18], [0.68, 0.22], [0.88, 0.28],
+  [0.12, 0.46], [0.30, 0.42], [0.52, 0.40], [0.74, 0.46], [0.90, 0.54],
+  [0.14, 0.72], [0.34, 0.78], [0.54, 0.74], [0.72, 0.80], [0.88, 0.84],
+  [0.24, 0.90]
+];
+
+for (const v of VILLAGERS) {
+  const img = new Image();
+  img.onload = () => { v.ready = img.naturalWidth > 0 && img.naturalHeight > 0; };
+  img.onerror = () => { v.ready = false; };
+  img.src = VILLAGER_BASE + v.file;
+  v.img = img;
+}
 function findBedAtWorld(wx, wy) {
   const rx = wx / WORLD_W, ry = wy / WORLD_H;
   return FARM_BEDS.find(b => rx >= b.rx && rx <= b.rx + b.rw && ry >= b.ry && ry <= b.ry + b.rh) || null;
@@ -434,6 +479,18 @@ function findBedAtWorld(wx, wy) {
       let zoom = 1;
       let camX = 0;
       let camY = 0;
+      let farmMode = 'manual'; // 'manual' | 'auto'
+let autoFarmTimer = 0;
+
+function toggleFarmMode() {
+  farmMode = farmMode === 'manual' ? 'auto' : 'manual';
+  const btn = document.getElementById('btnFarmMode');
+  if (btn) btn.textContent = farmMode === 'auto' ? 'Mode: Auto' : 'Mode: Manual';
+  if (typeof showToast === 'function') {
+    showToast(farmMode === 'auto' ? 'Agen AI: Auto Tani aktif' : 'Mode Manual aktif');
+  }
+}
+      window.toggleFarmMode = toggleFarmMode;
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -544,6 +601,191 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           ctx.fill();
         }
       }
+      const ROLE_TASKS = {
+  farmer: ['Cek tanah', 'Siram', 'Jaga pagar'],
+  social: ['Ngobrol', 'Pantau desa', 'Istirahat'],
+  bird:   ['Terbang', 'Mengintai', 'Hinggap'],
+  beast:  ['Merumput', 'Tidur', 'Jalan']
+};
+      function pickAgentTask(v) {
+  const role = v.role || 'social';
+  const pool = ROLE_TASKS[role] || ROLE_TASKS.social;
+  v.task = pool[Math.floor(Math.random() * pool.length)];
+  v.state = 'WORK';
+  v.taskTimer = role === 'bird' ? 1.2 : 2.5 + Math.random() * 2.5;
+  v.bubble = v.task;
+  v.bubbleTimer = 2.4;
+  v.moving = false;
+      }
+      function tryAgentChat(v) {
+  if (v.role !== 'social' || (v.chatCooldown || 0) > 0) return;
+  for (const other of VILLAGERS) {
+    if (other === v || other.role !== 'social' || (other.chatCooldown || 0) > 0) continue;
+    const dist = Math.hypot((v.x - other.x) * WORLD_W, (v.y - other.y) * WORLD_H);
+    if (dist < 72) {
+      v.state = 'CHAT';
+      other.state = 'CHAT';
+      v.taskTimer = 2.2;
+      other.taskTimer = 2.2;
+      v.bubble = `Halo ${other.name.split(' ')[0]}`;
+      other.bubble = `Hai ${v.name.split(' ')[0]}`;
+      v.bubbleTimer = 2.2;
+      other.bubbleTimer = 2.2;
+      v.chatCooldown = 25;
+      other.chatCooldown = 25;
+      v.moving = false;
+      other.moving = false;
+      break;
+    }
+  }
+      }
+      function updateVillagers(dt) {
+  const stepDt = Math.min(0.05, dt || 0.016);
+  for (const v of VILLAGERS) {
+    v.chatCooldown = Math.max(0, (v.chatCooldown || 0) - stepDt);
+    v.bubbleTimer = Math.max(0, (v.bubbleTimer || 0) - stepDt);
+    if (v.bubbleTimer === 0) v.bubble = '';
+
+    if ((v.pause || 0) > 0) {
+      v.pause -= stepDt;
+      v.moving = false;
+      continue;
+    }
+
+    if (v.state === 'WORK' || v.state === 'CHAT') {
+      v.taskTimer -= stepDt;
+      v.moving = false;
+      if (v.taskTimer <= 0) {
+        const spot = VILLAGE_SPOTS[Math.floor(Math.random() * VILLAGE_SPOTS.length)];
+        v.tx = spot[0];
+        v.ty = spot[1];
+        v.state = 'WALK';
+        v.task = 'Jalan';
+      }
+      continue;
+    }
+
+    const wx = v.x * WORLD_W;
+    const wy = v.y * WORLD_H;
+    const ttx = v.tx * WORLD_W;
+    const tty = v.ty * WORLD_H;
+    const dx = ttx - wx;
+    const dy = tty - wy;
+    const dist = Math.hypot(dx, dy);
+
+    if (dist < 6) {
+      tryAgentChat(v);
+      if (v.state !== 'CHAT') pickAgentTask(v);
+      continue;
+    }
+
+    v.dir = dx >= 0 ? 1 : -1;
+    v.moving = true;
+    v.anim = (v.anim || 0) + stepDt;
+    v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
+    const move = Math.min(dist, v.speed * stepDt);
+    v.x = (wx + (dx / dist) * move) / WORLD_W;
+    v.y = (wy + (dy / dist) * move) / WORLD_H;
+  }
+        if (farmMode === 'auto' && typeof plots !== 'undefined' && plots instanceof Map) {
+  autoFarmTimer += (typeof dt === 'number' ? dt : 0.016);
+  if (autoFarmTimer >= 1.5) {
+    autoFarmTimer = 0;
+    for (const [, plot] of plots.entries()) {
+      if (!plot || plot.state === 'ready') continue;
+      const now = Date.now();
+      if ((plot.aiBoostAt || 0) + 8000 > now) continue;
+      plot.aiBoostAt = now;
+      if (typeof plot.timer === 'number') plot.timer = Math.max(0, plot.timer - 3);
+      break;
+    }
+  }
+}
+      }
+        
+function drawVillagers(ctx) {
+  const drawW = 36;
+  const drawH = 54;
+
+  for (const v of VILLAGERS) {
+    const px = v.x * WORLD_W;
+    const py = v.y * WORLD_H;
+    const topY = py - drawH + 10;
+
+    ctx.save();
+
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath();
+    ctx.ellipse(px, py + 8, 10, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (v.ready && v.img) {
+      ctx.imageSmoothingEnabled = false;
+      const cols = 3, rows = 4;
+const fw = v.img.naturalWidth / cols;
+const fh = v.img.naturalHeight / rows;
+const col = v.moving ? Math.floor((v.anim || 0) * 7) % cols : 1;
+const row = v.row ?? 0;
+ctx.drawImage(
+  v.img,
+  col * fw,
+  row * fh,
+  fw,
+  fh,
+  Math.floor(px - drawW / 2),
+  Math.floor(topY),
+  drawW,
+  drawH
+);
+    } else {
+      ctx.fillStyle = v.color;
+      ctx.beginPath();
+      ctx.arc(px, py - 2, 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const label = v.name;
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const padX = 6;
+    const boxH = 15;
+    const boxW = ctx.measureText(label).width + padX * 2;
+    const labelY = topY - 10;
+
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(px - boxW / 2, labelY - boxH / 2, boxW, boxH, 6);
+    } else {
+      ctx.rect(px - boxW / 2, labelY - boxH / 2, boxW, boxH);
+    }
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(label, px, labelY + 0.5);
+
+    ctx.restore();
+    if (v.bubble) {
+      ctx.save();
+      ctx.font = '600 11px sans-serif';
+      ctx.textAlign = 'center';
+      const w = ctx.measureText(v.bubble).width + 12;
+      const bx = px - w / 2;
+      const by = topY - 24;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(bx, by, w, 18);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(v.bubble, px, by + 13);
+      ctx.restore();
+    }
+  }
+}
 
       function render(now) {
         updateCamera();
@@ -554,6 +796,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
         ctx.scale(zoom, zoom);
         ctx.translate(-Math.floor(camX), -Math.floor(camY));
         drawWorld(now);
+        drawVillagers(ctx);
         ctx.restore();
         const sx = (player.x - Math.floor(camX)) * zoom;
         const sy = (player.y - Math.floor(camY)) * zoom;
@@ -567,6 +810,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
       function loop(now) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
+        updateVillagers(dt);
 
         let moving = false;
         if (player.targetX !== null && player.targetY !== null) {
@@ -645,7 +889,7 @@ PulauAudio.updateRiver(player.x, player.y);
             return;
           }
           coins -= 15;
-          const crop = CROP_KEYS[harvestCount % CROP_KEYS.length];
+          const crop = CROP_ASSETS[selectedCrop] ? selectedCrop : 'jagung';
 plots.set(key, { crop, state: 'planted', timer: 120 });
           localStorage.setItem('dsku_coins', String(coins));
           showToast('Bibit ditanam (-15)');
@@ -673,6 +917,26 @@ document.getElementById('btnAction').addEventListener('click', () => {
     doActionAt(player.x, player.y);
   }
 });
+      const CROP_LABELS = { jagung: 'Jagung', padi: 'Padi', wortel: 'Wortel', lobak: 'Lobak', tomat: 'Tomat' };
+let selectedCrop = CROP_KEYS[0] || 'jagung';
+let btnCrop = document.getElementById('btnCrop');
+if (!btnCrop) {
+  btnCrop = document.createElement('button');
+  btnCrop.id = 'btnCrop';
+  btnCrop.type = 'button';
+  btnCrop.style.cssText = 'position:fixed;right:12px;bottom:108px;z-index:30;padding:8px 12px;border-radius:10px;';
+  document.body.appendChild(btnCrop);
+}
+function refreshCropBtn() {
+  btnCrop.textContent = 'Bibit: ' + (CROP_LABELS[selectedCrop] || selectedCrop);
+}
+btnCrop.addEventListener('click', () => {
+  const i = CROP_KEYS.indexOf(selectedCrop);
+  selectedCrop = CROP_KEYS[(i + 1) % CROP_KEYS.length] || 'jagung';
+  refreshCropBtn();
+  showToast('Bibit: ' + (CROP_LABELS[selectedCrop] || selectedCrop));
+});
+refreshCropBtn();
 
       document.getElementById('btnClaim').addEventListener('click', () => {
         if (localStorage.getItem('dsku_bonus') === '1') {
