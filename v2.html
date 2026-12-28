@@ -744,6 +744,19 @@ ctx.drawImage(
     ctx.fillText(label, px, labelY + 0.5);
 
     ctx.restore();
+    if (v.bubble) {
+      ctx.save();
+      ctx.font = '600 11px sans-serif';
+      ctx.textAlign = 'center';
+      const w = ctx.measureText(v.bubble).width + 12;
+      const bx = px - w / 2;
+      const by = topY - 24;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(bx, by, w, 18);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(v.bubble, px, by + 13);
+      ctx.restore();
+    }
   }
 }
 
