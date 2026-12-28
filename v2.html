@@ -686,6 +686,22 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
     v.x = (wx + (dx / dist) * move) / WORLD_W;
     v.y = (wy + (dy / dist) * move) / WORLD_H;
   }
+    if (farmMode === 'auto' && v.role === 'farmer' && v.state === 'WORK') {
+      autoFarmTimer += stepDt;
+      if (autoFarmTimer >= 1.5 && typeof plots !== 'undefined' && plots instanceof Map) {
+        autoFarmTimer = 0;
+        for (const [, plot] of plots.entries()) {
+          if (!plot || plot.state === 'ready') continue;
+          const now = Date.now();
+          if ((plot.aiBoostAt || 0) + 8000 > now) continue;
+          plot.aiBoostAt = now;
+          if (typeof plot.timer === 'number') plot.timer = Math.max(0, plot.timer - 3);
+          v.bubble = 'Rawat (AI)';
+          v.bubbleTimer = 1.6;
+          break;
+        }
+      }
+    }
       }
 
 function drawVillagers(ctx) {
