@@ -639,6 +639,24 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
     }
   }
       }
+      function pickFarmPlotForAgent(agent) {
+        if (typeof plots === 'undefined' || !(plots instanceof Map)) return null;
+        const now = Date.now();
+        let chosen = null;
+        for (const [key, plot] of plots.entries()) {
+          if (!plot || plot.state === 'ready') continue;
+          if ((plot.aiBoostAt || 0) + 8000 > now) continue;
+          if (plot.aiClaimedBy && plot.aiClaimedBy !== agent.name && (plot.aiClaimUntil || 0) > now) continue;
+          const px = (typeof plot.x === 'number') ? plot.x : (typeof plot.tx === 'number' ? plot.tx : null);
+          const py = (typeof plot.y === 'number') ? plot.y : (typeof plot.ty === 'number' ? plot.ty : null);
+          if (px == null || py == null) continue;
+          plot.aiClaimedBy = agent.name;
+          plot.aiClaimUntil = now + 6000;
+          chosen = { key, plot, x: px, y: py };
+          break;
+        }
+        return chosen;
+      }
       function updateVillagers(dt) {
   const stepDt = Math.min(0.05, dt || 0.016);
   for (const v of VILLAGERS) {
@@ -686,6 +704,17 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
         v.ty = spot[1];
         v.state = 'WALK';
         v.task = 'Jalan';
+        if (typeof farmMode !== 'undefined' && farmMode === 'auto' && !v.exhausted) {
+            const target = pickFarmPlotForAgent(v);
+            if (target) {
+              v.tx = target.x;
+              v.ty = target.y;
+              v.state = 'WALK';
+              v.task = 'Rawat';
+              v.bubble = 'Rawat (AI)';
+              v.bubbleTimer = 1.5;
+            }
+        }
       }
       continue;
     }
