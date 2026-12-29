@@ -639,12 +639,44 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
     }
   }
       }
+      function agentFarmActionAt(agent, key, plot, wx, wy) {
+    if (typeof plots === 'undefined' || !(plots instanceof Map)) return false;
+    const now = Date.now();
+    if ((agent.aiActionAt || 0) + 2500 > now) return false;
+
+    if (!plot || plot.state === 'empty' || !plot.crop) {
+      if (typeof coins !== 'number' || coins < 15) return false;
+      coins -= 15;
+      const crop = (typeof CROP_ASSETS !== 'undefined' && typeof selectedCrop !== 'undefined' && CROP_ASSETS[selectedCrop])
+        ? selectedCrop
+        : 'jagung';
+      plots.set(key, { ...(plot || {}), crop, state: 'planted', timer: 120, aiClaimedBy: null, aiClaimUntil: 0 });
+      if (typeof localStorage !== 'undefined') localStorage.setItem('dsku_coins', String(coins));
+      agent.aiActionAt = now;
+      agent.bubble = 'Tanam (AI)';
+      agent.bubbleTimer = 1.6;
+      return true;
+    }
+
+    if (plot.state === 'ready' && typeof doActionAt === 'function') {
+      doActionAt(wx, wy);
+      plot.aiClaimedBy = null;
+      plot.aiClaimUntil = 0;
+      agent.aiActionAt = now;
+      agent.bubble = 'Panen (AI)';
+      agent.bubbleTimer = 1.6;
+      return true;
+    }
+
+    return false;
+      }
       function pickFarmPlotForAgent(agent) {
         if (typeof plots === 'undefined' || !(plots instanceof Map)) return null;
         const now = Date.now();
         let chosen = null;
         for (const [key, plot] of plots.entries()) {
-          if (!plot || plot.state === 'ready') continue;
+          const needsWork = !plot || plot.state === 'empty' || plot.state === 'ready' || plot.state !== 'planted';
+      if (!needsWork) continue;
           if ((plot.aiBoostAt || 0) + 8000 > now) continue;
           if (plot.aiClaimedBy && plot.aiClaimedBy !== agent.name && (plot.aiClaimUntil || 0) > now) continue;
           const px = (typeof plot.x === 'number') ? plot.x : (typeof plot.tx === 'number' ? plot.tx : null);
@@ -728,9 +760,21 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
     const dist = Math.hypot(dx, dy);
 
     if (dist < 6) {
-      tryAgentChat(v);
-      if (v.state !== 'CHAT') pickAgentTask(v);
-      continue;
+        if (v.task === 'Rawat' && typeof farmMode !== 'undefined' && farmMode === 'auto' && !v.exhausted) {
+          const target = pickFarmPlotForAgent(v);
+          if (target) {
+            const wx = target.x * WORLD_W;
+            const wy = target.y * WORLD_H;
+            if (agentFarmActionAt(v, target.key, target.plot, wx, wy)) {
+              v.state = 'WORK';
+              v.taskTimer = 1.5;
+              continue;
+            }
+          }
+        }
+        tryAgentChat(v);
+        if (v.state !== 'CHAT') pickAgentTask(v);
+        continue;
     }
 
     v.dir = dx >= 0 ? 1 : -1;
