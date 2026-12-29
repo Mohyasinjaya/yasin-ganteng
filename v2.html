@@ -644,26 +644,42 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
     const now = Date.now();
     if ((agent.aiActionAt || 0) + 2500 > now) return false;
 
-    if (!plot || plot.state === 'empty' || !plot.crop) {
+    const bed = (typeof findBedAtWorld === 'function') ? findBedAtWorld(wx, wy) : null;
+    const targetKey = (bed && bed.id) ? bed.id : key;
+    if (!targetKey) return false;
+
+    const existing = plots.get(targetKey) || plot || null;
+
+    if (existing && existing.state === 'ready') {
+      if (typeof doActionAt === 'function') {
+        const ax = bed ? bed.actionX * WORLD_W : wx;
+        const ay = bed ? bed.actionY * WORLD_H : wy;
+        doActionAt(ax, ay);
+      } else {
+        plots.delete(targetKey);
+        if (typeof coins === 'number') coins += 40;
+        if (typeof harvestCount === 'number') harvestCount += 1;
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem('dsku_coins', String(coins));
+          localStorage.setItem('dsku_harvest', String(harvestCount));
+        }
+      }
+      agent.aiActionAt = now;
+      agent.bubble = 'Panen (AI)';
+      agent.bubbleTimer = 1.6;
+      return true;
+    }
+
+    if (!existing || existing.state === 'empty' || !existing.crop) {
       if (typeof coins !== 'number' || coins < 15) return false;
       coins -= 15;
       const crop = (typeof CROP_ASSETS !== 'undefined' && typeof selectedCrop !== 'undefined' && CROP_ASSETS[selectedCrop])
         ? selectedCrop
         : 'jagung';
-      plots.set(key, { ...(plot || {}), crop, state: 'planted', timer: 120, aiClaimedBy: null, aiClaimUntil: 0 });
+      plots.set(targetKey, { crop, state: 'planted', timer: 120 });
       if (typeof localStorage !== 'undefined') localStorage.setItem('dsku_coins', String(coins));
       agent.aiActionAt = now;
       agent.bubble = 'Tanam (AI)';
-      agent.bubbleTimer = 1.6;
-      return true;
-    }
-
-    if (plot.state === 'ready' && typeof doActionAt === 'function') {
-      doActionAt(wx, wy);
-      plot.aiClaimedBy = null;
-      plot.aiClaimUntil = 0;
-      agent.aiActionAt = now;
-      agent.bubble = 'Panen (AI)';
       agent.bubbleTimer = 1.6;
       return true;
     }
