@@ -209,7 +209,9 @@
 };
 const CROP_KEYS = Object.keys(CROP_ASSETS);
 const CROP_FILES = CROP_KEYS.flatMap(k => [CROP_ASSETS[k].seed, CROP_ASSETS[k].ripe]);
-const ALL_FILES = [...MAP_LAYERS, PLAYER_FILE, ...CROP_FILES];
+const HOUSE_MALE = 'rumah_warga.png';
+const HOUSE_FEMALE = 'rumah_warga_prempuan.png';
+const ALL_FILES = [...MAP_LAYERS, PLAYER_FILE, ...CROP_FILES, HOUSE_MALE, HOUSE_FEMALE];
 
       const WORLD_W = 1024;
       const WORLD_H = 1024;
