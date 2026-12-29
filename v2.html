@@ -651,22 +651,20 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
     const existing = plots.get(targetKey) || plot || null;
 
     if (existing && existing.state === 'ready') {
-      if (typeof doActionAt === 'function') {
-        const ax = bed ? bed.actionX * WORLD_W : wx;
-        const ay = bed ? bed.actionY * WORLD_H : wy;
-        doActionAt(ax, ay);
-      } else {
-        plots.delete(targetKey);
-        if (typeof coins === 'number') coins += 40;
-        if (typeof harvestCount === 'number') harvestCount += 1;
-        if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('dsku_coins', String(coins));
-          localStorage.setItem('dsku_harvest', String(harvestCount));
-        }
+      plots.delete(targetKey);
+      if (typeof coins === 'number') coins += 40;
+      if (typeof harvestCount === 'number') harvestCount += 1;
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('dsku_coins', String(coins));
+        localStorage.setItem('dsku_harvest', String(harvestCount));
       }
+      const hudCoins = document.getElementById('hudCoins');
+      const hudHarvest = document.getElementById('hudHarvest');
+      if (hudCoins) hudCoins.textContent = String(coins);
+      if (hudHarvest) hudHarvest.textContent = String(harvestCount);
       agent.aiActionAt = now;
       agent.bubble = 'Panen (AI)';
-      agent.bubbleTimer = 1.6;
+      agent.bubbleTimer = 1.8;
       return true;
     }
 
