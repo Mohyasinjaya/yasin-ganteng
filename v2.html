@@ -526,6 +526,18 @@ function toggleFarmMode() {
           ctx.fillStyle = '#1d6fa5';
           ctx.fillRect(0, 0, WORLD_W, WORLD_H);
         }
+        const houses = [
+    { file: HOUSE_MALE, x: 0.14, y: 0.24, w: 96, h: 84 },
+    { file: HOUSE_FEMALE, x: 0.16, y: 0.68, w: 96, h: 84 }
+  ];
+  for (const h of houses) {
+    const hImg = images.get(h.file);
+    if (hImg && hImg.complete && hImg.naturalWidth > 0) {
+      const hx = Math.floor(h.x * WORLD_W - h.w / 2);
+      const hy = Math.floor(h.y * WORLD_H - h.h / 2);
+      ctx.drawImage(hImg, hx, hy, h.w, h.h);
+    }
+  }
 
         for (const [key, plot] of plots.entries()) {
   const bed = FARM_BEDS.find((b) => b.id === key);
