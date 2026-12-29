@@ -645,6 +645,31 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
     v.chatCooldown = Math.max(0, (v.chatCooldown || 0) - stepDt);
     v.bubbleTimer = Math.max(0, (v.bubbleTimer || 0) - stepDt);
     if (v.bubbleTimer === 0) v.bubble = '';
+    if (v.staminaMax == null) {
+        const seed = Array.from(String(v.name || '')).reduce((a, c) => a + c.charCodeAt(0), 0);
+        v.staminaMax = 65 + (seed % 61);
+        v.stamina = v.staminaMax;
+        v.exhausted = false;
+      }
+      const isWorking = (v.state === 'WORK') || (farmMode === 'auto' && v.moving && !v.exhausted);
+      if (isWorking) {
+        v.stamina = Math.max(0, v.stamina - stepDt * 3.2);
+        if (v.stamina <= 0 && !v.exhausted) {
+          v.exhausted = true;
+          v.state = 'CHAT';
+          v.task = 'Rehat';
+          v.taskTimer = 3.0;
+          v.bubble = 'Rehat';
+          v.bubbleTimer = 2.0;
+        }
+      } else {
+        const regenRate = (v.state === 'CHAT' || (v.pause || 0) > 0) ? 7.5 : 4.0;
+        v.stamina = Math.min(v.staminaMax, v.stamina + stepDt * regenRate);
+        if (v.exhausted && v.stamina >= v.staminaMax * 0.6) {
+          v.exhausted = false;
+          if (v.task === 'Rehat') v.task = 'Jalan';
+        }
+      }
 
     if ((v.pause || 0) > 0) {
       v.pause -= stepDt;
