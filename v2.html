@@ -238,8 +238,8 @@ const VILLAGERS = [
   { name: 'Ahmadi',        role: 'farmer', file: 'ahmadi.png',                  x: 0.12, y: 0.26, tx: 0.26, ty: 0.20, speed: 26, pause: 0,   dir: 1 },
   { name: 'Hoddin',        role: 'social', file: 'hoddin.png',                  x: 0.86, y: 0.28, tx: 0.68, ty: 0.22, speed: 22, pause: 1.2, dir: -1 },
   { name: 'Pak Rofieh',    role: 'farmer', file: 'pak_rofieh.png',              x: 0.14, y: 0.74, tx: 0.30, ty: 0.42, speed: 30, pause: 0.6, dir: 1 },
-  { name: 'Buk Hasia',     role: 'social', file: 'buk_hasia.png',               x: 0.46, y: 0.20, tx: 0.52, ty: 0.40, speed: 20, pause: 1.8, dir: -1 },
-  { name: 'Buk Khosiah',   role: 'social', file: 'buk_khosiah.png',             x: 0.88, y: 0.54, tx: 0.74, ty: 0.46, speed: 32, pause: 0.8, dir: 1 },
+  { name: 'Buk basia',     role: 'social', file: 'buk_basia.png',               x: 0.46, y: 0.20, tx: 0.52, ty: 0.40, speed: 20, pause: 1.8, dir: -1 },
+  { name: 'Puk Khosiah',   role: 'social', file: 'puk_khosiah.png',             x: 0.88, y: 0.54, tx: 0.74, ty: 0.46, speed: 32, pause: 0.8, dir: 1 },
   { name: 'Buk Ije',       role: 'farmer', file: 'buk_ije.png',                 x: 0.86, y: 0.84, tx: 0.72, ty: 0.80, speed: 28, pause: 0.4, dir: -1 },
   { name: 'Buk Suli',      role: 'social', file: 'buk_suli.png',                x: 0.12, y: 0.48, tx: 0.34, ty: 0.78, speed: 18, pause: 2.2, dir: 1 },
   { name: 'Rayyanza',      role: 'social', file: 'rayyanza.png',                x: 0.22, y: 0.30, tx: 0.46, ty: 0.18, speed: 25, pause: 0.5, dir: 1 },
@@ -777,7 +777,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
 
     if (dist < 6) {
   if (typeof farmMode !== 'undefined' && farmMode === 'auto' && !v.exhausted) {
-    const target = (v.task === 'Rawat') ? pickFarmPlotForAgent(v) : null;
+    const target = pickFarmPlotForAgent(v);
     if (target) {
       const wx = (typeof target.x === 'number' ? target.x : v.x) * WORLD_W;
       const wy = (typeof target.y === 'number' ? target.y : v.y) * WORLD_H;
