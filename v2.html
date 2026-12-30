@@ -955,6 +955,42 @@ function openFishTiming(onResult) {
     onResult(hit);
   };
 }
+      const NPC_BLOCK_RECTS = [];
+
+function isNpcBlocked(x, y, blocks = NPC_BLOCK_RECTS) {
+  if (typeof FISHING_SPOTS !== 'undefined') {
+    const inWater = FISHING_SPOTS.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 14);
+    if (inWater) return true;
+  }
+  return blocks.some(b =>
+    x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
+  );
+}
+
+function stepNpcRoute(npc, blocks = NPC_BLOCK_RECTS, dt = 0.016) {
+  if (!npc || !Array.isArray(npc.route) || !npc.route.length) return;
+  const idx = npc.routeIdx || 0;
+  const wp = npc.route[idx];
+  const dx = wp.x - npc.x;
+  const dy = wp.y - npc.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (dist < 6) {
+    npc.routeIdx = (idx + 1) % npc.route.length;
+    return;
+  }
+
+  const speed = (npc.speed || 42) * dt;
+  const nx = npc.x + (dx / dist) * speed;
+  const ny = npc.y + (dy / dist) * speed;
+
+  if (!isNpcBlocked(nx, ny, blocks)) {
+    npc.x = nx;
+    npc.y = ny;
+  } else {
+    npc.routeIdx = (idx + 1) % npc.route.length;
+  }
+}
 
 canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
 canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
