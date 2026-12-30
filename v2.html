@@ -886,6 +886,36 @@ function handleTouchEnd(e) {
     }
   }
 }
+      const showFishAsset = (mode, fishIndex = 0) => {
+  if (!window._fishHud) {
+    const wrap = document.createElement('div');
+    wrap.id = 'fishHud';
+    wrap.style.cssText = 'position:fixed;left:50%;bottom:168px;transform:translateX(-50%);z-index:25;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;';
+    wrap.innerHTML = '<img id="fishRodImg" style="width:72px;height:72px;object-fit:contain;display:none;"><div id="fishSheetBox" style="width:64px;height:64px;background-repeat:no-repeat;display:none;"></div>';
+    document.body.appendChild(wrap);
+    window._fishHud = wrap;
+  }
+  const base = (typeof ASSET_BASE === 'string') ? ASSET_BASE : './assets/';
+  const rodEl = document.getElementById('fishRodImg');
+  const boxEl = document.getElementById('fishSheetBox');
+  rodEl.style.display = 'none';
+  boxEl.style.display = 'none';
+  if (mode === 'cast') {
+    rodEl.src = base + FISHING_ASSETS.rod;
+    rodEl.style.display = 'block';
+  } else if (mode === 'catch') {
+    const col = fishIndex % 4;
+    boxEl.style.backgroundImage = `url("${base + FISHING_ASSETS.fish}")`;
+    boxEl.style.backgroundSize = '256px 64px';
+    boxEl.style.backgroundPosition = `-${col * 64}px 0px`;
+    boxEl.style.display = 'block';
+  }
+  clearTimeout(window._fishHudTimer);
+  window._fishHudTimer = setTimeout(() => {
+    rodEl.style.display = 'none';
+    boxEl.style.display = 'none';
+  }, mode === 'catch' ? 2000 : 3500);
+};
 
 canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
 canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
@@ -906,6 +936,7 @@ const nearWater = FISHING_SPOTS.some(s => Math.hypot(player.x - s.x, player.y - 
 if (window._fishT) {
   if (!nearWater) {
     window._fishT = 0;
+    showFishAsset('hide');
     return showToast('Kail batal, keluar dari zona mancing');
   }
   if (performance.now() - window._fishT >= 3500) {
@@ -914,12 +945,14 @@ if (window._fishT) {
     localStorage.setItem('dsku_fish', String(f));
     coins += 25;
     localStorage.setItem('dsku_coins', String(coins));
+    showFishAsset('catch', f - 1);
     return showToast('Dapat ikan! Total: ' + f + ' (+25 koin)');
   }
   return showToast('Tunggu ikan menyambar...');
 }
 
 if (nearWater) {
+  showFishAsset('cast');
   window._fishT = performance.now();
   return showToast('Kail dilempar... tunggu 3,5 dtk');
 }
