@@ -886,6 +886,38 @@ canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
 canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
       
 document.getElementById('btnAction').addEventListener('click', () => {
+  const FISHING_SPOTS = [
+  { x: 920, y: 575, r: 55 }, // hulu sungai kanan atas
+  { x: 865, y: 615, r: 55 }, // belokan atas
+  { x: 815, y: 675, r: 60 }, // dekat jembatan
+  { x: 775, y: 745, r: 65 }, // aliran turun
+  { x: 705, y: 795, r: 75 }, // pintu masuk danau
+  { x: 595, y: 805, r: 95 }, // danau sisi kanan-tengah
+  { x: 495, y: 805, r: 95 }, // danau tengah-bawah
+  { x: 425, y: 785, r: 75 }, // danau sisi kiri
+];
+const nearWater = FISHING_SPOTS.some(s => Math.hypot(player.x - s.x, player.y - s.y) <= s.r);
+
+if (window._fishT) {
+  if (!nearWater) {
+    window._fishT = 0;
+    return showToast('Kail batal, keluar dari zona mancing');
+  }
+  if (performance.now() - window._fishT >= 3500) {
+    window._fishT = 0;
+    const f = (+localStorage.getItem('dsku_fish') || 0) + 1;
+    localStorage.setItem('dsku_fish', String(f));
+    coins += 25;
+    localStorage.setItem('dsku_coins', String(coins));
+    return showToast('Dapat ikan! Total: ' + f + ' (+25 koin)');
+  }
+  return showToast('Tunggu ikan menyambar...');
+}
+
+if (nearWater) {
+  window._fishT = performance.now();
+  return showToast('Kail dilempar... tunggu 3,5 dtk');
+}
   if (lastTargetBed) {
     doActionAt(lastTargetBed.actionX * WORLD_W, lastTargetBed.actionY * WORLD_H);
   } else {
