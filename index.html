@@ -916,6 +916,45 @@ function handleTouchEnd(e) {
     boxEl.style.display = 'none';
   }, mode === 'catch' ? 2000 : 3500);
 };
+      const fishTiming = { active: false, pos: 0, dir: 1, timer: null, targetMin: 38, targetMax: 62 };
+
+function closeFishTiming() {
+  fishTiming.active = false;
+  clearInterval(fishTiming.timer);
+  fishTiming.timer = null;
+  const el = document.getElementById('fishBarHud');
+  if (el) el.remove();
+}
+
+function openFishTiming(onResult) {
+  closeFishTiming();
+  fishTiming.active = true;
+  fishTiming.pos = 0;
+  fishTiming.dir = 1;
+
+  const box = document.createElement('div');
+  box.id = 'fishBarHud';
+  box.style.cssText = 'position:fixed;left:50%;bottom:136px;transform:translateX(-50%);width:240px;height:28px;background:#0f172a;border:2px solid #e2e8f0;border-radius:999px;z-index:40;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45);';
+  box.innerHTML =
+    '<div style="position:absolute;left:38%;width:24%;top:0;bottom:0;background:rgba(34,197,94,.45);border-left:1px solid #86efac;border-right:1px solid #86efac;"></div>' +
+    '<div id="fishCursor" style="position:absolute;top:0;bottom:0;width:8px;background:#facc15;box-shadow:0 0 8px #facc15;left:0%;"></div>';
+  document.body.appendChild(box);
+
+  fishTiming.timer = setInterval(() => {
+    if (!fishTiming.active) return;
+    fishTiming.pos += fishTiming.dir * 4.5;
+    if (fishTiming.pos >= 96) { fishTiming.pos = 96; fishTiming.dir = -1; }
+    if (fishTiming.pos <= 0)  { fishTiming.pos = 0;  fishTiming.dir = 1; }
+    const cur = document.getElementById('fishCursor');
+    if (cur) cur.style.left = fishTiming.pos + '%';
+  }, 30);
+
+  box.onclick = () => {
+    const hit = fishTiming.pos >= fishTiming.targetMin && fishTiming.pos <= fishTiming.targetMax;
+    closeFishTiming();
+    onResult(hit);
+  };
+}
 
 canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
 canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
@@ -936,17 +975,39 @@ const nearWater = FISHING_SPOTS.some(s => Math.hypot(player.x - s.x, player.y - 
 if (window._fishT) {
   if (!nearWater) {
     window._fishT = 0;
+    closeFishTiming();
     showFishAsset('hide');
     return showToast('Kail batal, keluar dari zona mancing');
   }
   if (performance.now() - window._fishT >= 3500) {
-    window._fishT = 0;
+  window._fishT = 0;
+  if (fishTiming.active) {
+    const hit = fishTiming.pos >= fishTiming.targetMin && fishTiming.pos <= fishTiming.targetMax;
+    closeFishTiming();
+    if (!hit) {
+      showFishAsset('hide');
+      return showToast('Meleset! Ikan keburu lepas');
+    }
     const f = (+localStorage.getItem('dsku_fish') || 0) + 1;
     localStorage.setItem('dsku_fish', String(f));
     coins += 25;
     localStorage.setItem('dsku_coins', String(coins));
     showFishAsset('catch', f - 1);
     return showToast('Dapat ikan! Total: ' + f + ' (+25 koin)');
+  }
+  openFishTiming((hit) => {
+    if (!hit) {
+      showFishAsset('hide');
+      return showToast('Meleset! Ikan keburu lepas');
+    }
+    const f = (+localStorage.getItem('dsku_fish') || 0) + 1;
+    localStorage.setItem('dsku_fish', String(f));
+    coins += 25;
+    localStorage.setItem('dsku_coins', String(coins));
+    showFishAsset('catch', f - 1);
+    return showToast('Dapat ikan! Total: ' + f + ' (+25 koin)');
+  });
+  return showToast('Tap Aksi atau bar saat garis kuning di zona hijau!');
   }
   return showToast('Tunggu ikan menyambar...');
 }
