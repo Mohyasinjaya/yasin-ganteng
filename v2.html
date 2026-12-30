@@ -759,7 +759,6 @@ function tryStartVillagerChat(a) {
           if (v.task === 'Rehat') v.task = 'Jalan';
         }
       }
-    if (v.state === 'CHAT') continue;
 
     if ((v.pause || 0) > 0) {
       v.pause -= stepDt;
@@ -812,9 +811,6 @@ function tryStartVillagerChat(a) {
       }
     }
   }
-  tryAgentChat(v);
-  if (v.state !== 'CHAT') pickAgentTask(v);
-  continue;
     }
 
     v.dir = dx >= 0 ? 1 : -1;
