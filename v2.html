@@ -703,12 +703,37 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
         }
         return chosen;
       }
+      const NPC_CHATS = [
+  ['Assalamualaikum!', 'Waalaikumsalam, sehat?'],
+  ['Mau ke kebun?', 'Iya, cek jagung dulu.'],
+  ['Anginnya enak ya.', 'Iya, adem di pulau.'],
+  ['Sudah istirahat?', 'Barusan minum kopi.'],
+  ['Lagi ramai ya hari ini.', 'Alhamdulillah, rukun.']
+];
+
+function tryStartVillagerChat(a) {
+  if (!a || a.role === 'bird' || a.role === 'beast') return;
+  if ((a.chatCooldown || 0) > 0 || a.state === 'CHAT') return;
+  for (const b of VILLAGERS) {
+    if (b === a || b.role === 'bird' || b.role === 'beast') continue;
+    if ((b.chatCooldown || 0) > 0 || b.state === 'CHAT') continue;
+    if (Math.hypot(a.x - b.x, a.y - b.y) < 0.065) {
+      const [sayA, sayB] = NPC_CHATS[Math.floor(Math.random() * NPC_CHATS.length)];
+      a.state = 'CHAT'; a.task = 'Ngobrol'; a.taskTimer = 4.0; a.chatCooldown = 16;
+      a.bubble = sayA; a.bubbleTimer = 4.0; a.moving = false;
+      b.state = 'CHAT'; b.task = 'Ngobrol'; b.taskTimer = 4.0; b.chatCooldown = 16;
+      b.bubble = sayB; b.bubbleTimer = 4.0; b.moving = false;
+      break;
+    }
+  }
+}
       function updateVillagers(dt) {
   const stepDt = Math.min(0.05, dt || 0.016);
   for (const v of VILLAGERS) {
     v.chatCooldown = Math.max(0, (v.chatCooldown || 0) - stepDt);
     v.bubbleTimer = Math.max(0, (v.bubbleTimer || 0) - stepDt);
     if (v.bubbleTimer === 0) v.bubble = '';
+    tryStartVillagerChat(v);
     if (v.staminaMax == null) {
         const seed = Array.from(String(v.name || '')).reduce((a, c) => a + c.charCodeAt(0), 0);
         v.staminaMax = 65 + (seed % 61);
@@ -734,6 +759,7 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           if (v.task === 'Rehat') v.task = 'Jalan';
         }
       }
+    if (v.state === 'CHAT') continue;
 
     if ((v.pause || 0) > 0) {
       v.pause -= stepDt;
