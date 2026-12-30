@@ -152,7 +152,6 @@
       <button id="toolFarm" class="active">Tani</button>
       <button id="toolInspect">Cek</button>
       <button id="btnAudit">Log</button>
-      <button id="btnFarmMode" type="button" onclick="toggleFarmMode()">Mode: Manual</button>
     </div>
   </div>
 
@@ -235,27 +234,27 @@ const DEBUG_BEDS = false;
       const VILLAGER_BASE = new URL('./assets/', window.location.href).href;
 
 const VILLAGERS = [
-  { name: 'Ahmadi',        role: 'farmer', file: 'ahmadi.png',                  x: 0.12, y: 0.26, tx: 0.26, ty: 0.20, speed: 26, pause: 0,   dir: 1 },
-  { name: 'Hoddin',        role: 'social', file: 'hoddin.png',                  x: 0.86, y: 0.28, tx: 0.68, ty: 0.22, speed: 22, pause: 1.2, dir: -1 },
-  { name: 'Pak Rofieh',    role: 'farmer', file: 'pak_rofieh.png',              x: 0.14, y: 0.74, tx: 0.30, ty: 0.42, speed: 30, pause: 0.6, dir: 1 },
-  { name: 'Buk basia',     role: 'social', file: 'buk_basia.png',               x: 0.46, y: 0.20, tx: 0.52, ty: 0.40, speed: 20, pause: 1.8, dir: -1 },
-  { name: 'Puk Khosiah',   role: 'social', file: 'puk_khosiah.png',             x: 0.88, y: 0.54, tx: 0.74, ty: 0.46, speed: 32, pause: 0.8, dir: 1 },
-  { name: 'Buk Ije',       role: 'farmer', file: 'buk_ije.png',                 x: 0.86, y: 0.84, tx: 0.72, ty: 0.80, speed: 28, pause: 0.4, dir: -1 },
-  { name: 'Buk Suli',      role: 'social', file: 'buk_suli.png',                x: 0.12, y: 0.48, tx: 0.34, ty: 0.78, speed: 18, pause: 2.2, dir: 1 },
-  { name: 'Rayyanza',      role: 'social', file: 'rayyanza.png',                x: 0.22, y: 0.30, tx: 0.46, ty: 0.18, speed: 25, pause: 0.5, dir: 1 },
-  { name: 'Revaldo',       role: 'social', file: 'revaldo.png',                 x: 0.76, y: 0.24, tx: 0.88, ty: 0.28, speed: 27, pause: 1.0, dir: -1 },
-  { name: 'Aeva Pamela',   role: 'social', file: 'aeva_pamela.png',             x: 0.32, y: 0.62, tx: 0.14, ty: 0.72, speed: 23, pause: 1.4, dir: -1 },
-  { name: 'Ilham',         role: 'farmer', file: 'ilham.png',                   x: 0.64, y: 0.36, tx: 0.52, ty: 0.40, speed: 29, pause: 0.7, dir: 1 },
-  { name: 'Ila',           role: 'social', file: 'ila.png',                     x: 0.48, y: 0.86, tx: 0.24, ty: 0.90, speed: 21, pause: 1.6, dir: -1 },
-  { name: 'Burung Pipit',  role: 'bird',   file: 'burung_pipit_terbang.png',    x: 0.18, y: 0.22, tx: 0.88, ty: 0.28, speed: 46, pause: 0.2, dir: 1 },
-  { name: 'Burung Falcon', role: 'bird',   file: 'burung_falcon_terbang.png',   x: 0.82, y: 0.18, tx: 0.10, ty: 0.24, speed: 52, pause: 0.2, dir: -1 },
-  { name: 'Burung Finex',  role: 'bird',   file: 'burung_finex_terbang.png',    x: 0.50, y: 0.16, tx: 0.90, ty: 0.54, speed: 48, pause: 0.3, dir: 1 },
-  { name: 'Singa',         role: 'beast',  file: 'singa.png',                   x: 0.78, y: 0.72, tx: 0.54, ty: 0.74, speed: 30, pause: 1.2, dir: -1 },
-  { name: 'Sapi',          role: 'beast',  file: 'sapi.png',                    x: 0.28, y: 0.52, tx: 0.12, ty: 0.46, speed: 15, pause: 2.5, dir: 1 },
-  { name: 'Kambing',       role: 'beast',  file: 'kambing.png',                 x: 0.66, y: 0.60, tx: 0.74, ty: 0.46, speed: 19, pause: 2.0, dir: -1 },
-  { name: 'Kucing',        role: 'beast',  file: 'kucing.png',                  x: 0.42, y: 0.44, tx: 0.30, ty: 0.42, speed: 28, pause: 1.1, dir: 1 },
-  { name: 'Ayam',          role: 'beast',  file: 'ayam.png',                    x: 0.58, y: 0.82, tx: 0.72, ty: 0.80, speed: 22, pause: 0.9, dir: 1 },
-  { name: 'Kak Bahri',     role: 'social', file: 'kak_bahri.png',               x: 0.54, y: 0.76, tx: 0.88, ty: 0.84, speed: 24, pause: 1.5, dir: 1 }
+  { name: 'Ahmadi',      file: 'ahmadi.png',      x: 0.12, y: 0.26, tx: 0.26, ty: 0.20, speed: 26, pause: 0,   dir: 1 },
+  { name: 'Hoddin',      file: 'hoddin.png',      x: 0.86, y: 0.28, tx: 0.68, ty: 0.22, speed: 22, pause: 1.2, dir: -1 },
+  { name: 'Pak Rofieh',  file: 'pak_rofieh.png',  x: 0.14, y: 0.74, tx: 0.30, ty: 0.42, speed: 30, pause: 0.6, dir: 1 },
+  { name: 'Buk Hasia',   file: 'buk_basia.png',   x: 0.46, y: 0.20, tx: 0.52, ty: 0.40, speed: 20, pause: 1.8, dir: -1 },
+  { name: 'Buk Khosiah', file: 'puk_khosiah.png', x: 0.88, y: 0.54, tx: 0.74, ty: 0.46, speed: 32, pause: 0.8, dir: 1 },
+  { name: 'Buk Ije',     file: 'buk_ije.png',     x: 0.86, y: 0.84, tx: 0.72, ty: 0.80, speed: 28, pause: 0.4, dir: -1 },
+  { name: 'Buk Suli',    file: 'buk_suli.png',    x: 0.12, y: 0.48, tx: 0.34, ty: 0.78, speed: 18, pause: 2.2, dir: 1 },
+  { name: 'Rayyanza',      file: 'rayyanza.png',              x: 0.22, y: 0.30, tx: 0.46, ty: 0.18, speed: 25, pause: 0.5, dir: 1 },
+  { name: 'Revaldo',       file: 'revaldo.png',               x: 0.76, y: 0.24, tx: 0.88, ty: 0.28, speed: 27, pause: 1.0, dir: -1 },
+  { name: 'Aeva Pamela',   file: 'aeva_pamela.png',           x: 0.32, y: 0.62, tx: 0.14, ty: 0.72, speed: 23, pause: 1.4, dir: -1 },
+  { name: 'Ilham',         file: 'ilham.png',                 x: 0.64, y: 0.36, tx: 0.52, ty: 0.40, speed: 29, pause: 0.7, dir: 1 },
+  { name: 'Ila',           file: 'ila.png',                   x: 0.48, y: 0.86, tx: 0.24, ty: 0.90, speed: 21, pause: 1.6, dir: -1 },
+  { name: 'Burung Pipit',  file: 'burung_pipit_terbang.png',  x: 0.18, y: 0.22, tx: 0.88, ty: 0.28, speed: 46, pause: 0.2, dir: 1 },
+  { name: 'Burung Falcon', file: 'burung_falcon_terbang.png', x: 0.82, y: 0.18, tx: 0.10, ty: 0.24, speed: 52, pause: 0.2, dir: -1 },
+  { name: 'Burung Finex',  file: 'burung_finex_terbang.png',  x: 0.50, y: 0.16, tx: 0.90, ty: 0.54, speed: 48, pause: 0.3, dir: 1 },
+  { name: 'Singa',         file: 'singa.png',                 x: 0.78, y: 0.72, tx: 0.54, ty: 0.74, speed: 30, pause: 1.2, dir: -1 },
+  { name: 'Sapi',          file: 'sapi.png',                  x: 0.28, y: 0.52, tx: 0.12, ty: 0.46, speed: 15, pause: 2.5, dir: 1 },
+  { name: 'Kambing',       file: 'kambing.png',               x: 0.66, y: 0.60, tx: 0.74, ty: 0.46, speed: 19, pause: 2.0, dir: -1 },
+  { name: 'Kucing',        file: 'kucing.png',                x: 0.42, y: 0.44, tx: 0.30, ty: 0.42, speed: 28, pause: 1.1, dir: 1 },
+  { name: 'Ayam',          file: 'ayam.png',                  x: 0.58, y: 0.82, tx: 0.72, ty: 0.80, speed: 22, pause: 0.9, dir: 1 },
+  { name: 'Kak Bahri',   file: 'kak_bahri.png',   x: 0.54, y: 0.76, tx: 0.88, ty: 0.84, speed: 24, pause: 1.5, dir: 1 }
 ];
 
 const VILLAGE_SPOTS = [
@@ -317,7 +316,7 @@ function findBedAtWorld(wx, wy) {
   return { playAll, updateRiver };
 })();
    function drawPlayerTag(ctx, sx, sy, zoom) {
-  const line1 = 'Developer';
+  const line1 = 'Tak Sogi Ken Andik ilmu';
   const line2 = 'YASIN';
 
   ctx.save();
@@ -479,18 +478,6 @@ function findBedAtWorld(wx, wy) {
       let zoom = 1;
       let camX = 0;
       let camY = 0;
-      let farmMode = 'manual'; // 'manual' | 'auto'
-let autoFarmTimer = 0;
-
-function toggleFarmMode() {
-  farmMode = farmMode === 'manual' ? 'auto' : 'manual';
-  const btn = document.getElementById('btnFarmMode');
-  if (btn) btn.textContent = farmMode === 'auto' ? 'Mode: Auto' : 'Mode: Manual';
-  if (typeof showToast === 'function') {
-    showToast(farmMode === 'auto' ? 'Agen AI: Auto Tani aktif' : 'Mode Manual aktif');
-  }
-}
-      window.toggleFarmMode = toggleFarmMode;
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -601,195 +588,14 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           ctx.fill();
         }
       }
-      const ROLE_TASKS = {
-  farmer: ['Cek tanah', 'Siram', 'Jaga pagar'],
-  social: ['Ngobrol', 'Pantau desa', 'Istirahat'],
-  bird:   ['Terbang', 'Mengintai', 'Hinggap'],
-  beast:  ['Merumput', 'Tidur', 'Jalan']
-};
-      function pickAgentTask(v) {
-  const role = v.role || 'social';
-  const pool = ROLE_TASKS[role] || ROLE_TASKS.social;
-  v.task = pool[Math.floor(Math.random() * pool.length)];
-  v.state = 'WORK';
-  v.taskTimer = role === 'bird' ? 1.2 : 2.5 + Math.random() * 2.5;
-  v.bubble = v.task;
-  v.bubbleTimer = 2.4;
-  v.moving = false;
-      }
-      function tryAgentChat(v) {
-  if (v.role !== 'social' || (v.chatCooldown || 0) > 0) return;
-  for (const other of VILLAGERS) {
-    if (other === v || other.role !== 'social' || (other.chatCooldown || 0) > 0) continue;
-    const dist = Math.hypot((v.x - other.x) * WORLD_W, (v.y - other.y) * WORLD_H);
-    if (dist < 72) {
-      v.state = 'CHAT';
-      other.state = 'CHAT';
-      v.taskTimer = 2.2;
-      other.taskTimer = 2.2;
-      v.bubble = `Halo ${other.name.split(' ')[0]}`;
-      other.bubble = `Hai ${v.name.split(' ')[0]}`;
-      v.bubbleTimer = 2.2;
-      other.bubbleTimer = 2.2;
-      v.chatCooldown = 25;
-      other.chatCooldown = 25;
-      v.moving = false;
-      other.moving = false;
-      break;
-    }
-  }
-      }
-      function agentFarmActionAt(agent, key, plot, wx, wy) {
-    if (typeof plots === 'undefined' || !(plots instanceof Map)) return false;
-    const now = Date.now();
-    if ((agent.aiActionAt || 0) + 2500 > now) return false;
-
-    const bed = (typeof findBedAtWorld === 'function') ? findBedAtWorld(wx, wy) : null;
-    const targetKey = (bed && bed.id) ? bed.id : key;
-    if (!targetKey) return false;
-
-    const existing = plots.get(targetKey) || plot || null;
-
-    if (existing && existing.state === 'ready') {
-      plots.delete(targetKey);
-      if (typeof coins === 'number') coins += 40;
-      if (typeof harvestCount === 'number') harvestCount += 1;
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('dsku_coins', String(coins));
-        localStorage.setItem('dsku_harvest', String(harvestCount));
-      }
-      const hudCoins = document.getElementById('hudCoins');
-      const hudHarvest = document.getElementById('hudHarvest');
-      if (hudCoins) hudCoins.textContent = String(coins);
-      if (hudHarvest) hudHarvest.textContent = String(harvestCount);
-      agent.aiActionAt = now;
-      agent.bubble = 'Panen (AI)';
-      agent.bubbleTimer = 1.8;
-      return true;
-    }
-
-    if (!existing || existing.state === 'empty' || !existing.crop) {
-      if (typeof coins !== 'number' || coins < 15) return false;
-      coins -= 15;
-      const crop = (typeof CROP_ASSETS !== 'undefined' && typeof selectedCrop !== 'undefined' && CROP_ASSETS[selectedCrop])
-        ? selectedCrop
-        : 'jagung';
-      plots.set(targetKey, { crop, state: 'planted', timer: 120 });
-      if (typeof localStorage !== 'undefined') localStorage.setItem('dsku_coins', String(coins));
-      agent.aiActionAt = now;
-      agent.bubble = 'Tanam (AI)';
-      agent.bubbleTimer = 1.6;
-      return true;
-    }
-
-    return false;
-      }
-      function pickFarmPlotForAgent(agent) {
-        if (typeof plots === 'undefined' || !(plots instanceof Map)) return null;
-        const now = Date.now();
-        let chosen = null;
-        for (const [key, plot] of plots.entries()) {
-          const needsWork = !plot || plot.state === 'empty' || plot.state === 'ready' || plot.state !== 'planted';
-      if (!needsWork) continue;
-          if ((plot.aiBoostAt || 0) + 8000 > now) continue;
-          if (plot.aiClaimedBy && plot.aiClaimedBy !== agent.name && (plot.aiClaimUntil || 0) > now) continue;
-          const px = (typeof plot.x === 'number') ? plot.x : (typeof plot.tx === 'number' ? plot.tx : null);
-          const py = (typeof plot.y === 'number') ? plot.y : (typeof plot.ty === 'number' ? plot.ty : null);
-          if (px == null || py == null) continue;
-          plot.aiClaimedBy = agent.name;
-          plot.aiClaimUntil = now + 6000;
-          chosen = { key, plot, x: px, y: py };
-          break;
-        }
-        return chosen;
-      }
-      const NPC_CHATS = [
-  ['Assalamualaikum!', 'Waalaikumsalam, sehat?'],
-  ['Mau ke kebun?', 'Iya, cek jagung dulu.'],
-  ['Anginnya enak ya.', 'Iya, adem di pulau.'],
-  ['Sudah istirahat?', 'Barusan minum kopi.'],
-  ['Lagi ramai ya hari ini.', 'Alhamdulillah, rukun.']
-];
-
-function tryStartVillagerChat(a) {
-  if (!a || a.role === 'bird' || a.role === 'beast') return;
-  if ((a.chatCooldown || 0) > 0 || a.state === 'CHAT') return;
-  for (const b of VILLAGERS) {
-    if (b === a || b.role === 'bird' || b.role === 'beast') continue;
-    if ((b.chatCooldown || 0) > 0 || b.state === 'CHAT') continue;
-    if (Math.hypot(a.x - b.x, a.y - b.y) < 0.065) {
-      const [sayA, sayB] = NPC_CHATS[Math.floor(Math.random() * NPC_CHATS.length)];
-      a.state = 'CHAT'; a.task = 'Ngobrol'; a.taskTimer = 4.0; a.chatCooldown = 16;
-      a.bubble = sayA; a.bubbleTimer = 4.0; a.moving = false;
-      b.state = 'CHAT'; b.task = 'Ngobrol'; b.taskTimer = 4.0; b.chatCooldown = 16;
-      b.bubble = sayB; b.bubbleTimer = 4.0; b.moving = false;
-      break;
-    }
-  }
-}
       function updateVillagers(dt) {
   const stepDt = Math.min(0.05, dt || 0.016);
   for (const v of VILLAGERS) {
-    v.chatCooldown = Math.max(0, (v.chatCooldown || 0) - stepDt);
-    v.bubbleTimer = Math.max(0, (v.bubbleTimer || 0) - stepDt);
-    if (v.bubbleTimer === 0) v.bubble = '';
-    tryStartVillagerChat(v);
-    if (v.staminaMax == null) {
-        const seed = Array.from(String(v.name || '')).reduce((a, c) => a + c.charCodeAt(0), 0);
-        v.staminaMax = 65 + (seed % 61);
-        v.stamina = v.staminaMax;
-        v.exhausted = false;
-      }
-      const isWorking = (v.state === 'WORK') || (farmMode === 'auto' && v.moving && !v.exhausted);
-      if (isWorking) {
-        v.stamina = Math.max(0, v.stamina - stepDt * 3.2);
-        if (v.stamina <= 0 && !v.exhausted) {
-          v.exhausted = true;
-          v.state = 'CHAT';
-          v.task = 'Rehat';
-          v.taskTimer = 3.0;
-          v.bubble = 'Rehat';
-          v.bubbleTimer = 2.0;
-        }
-      } else {
-        const regenRate = (v.state === 'CHAT' || (v.pause || 0) > 0) ? 7.5 : 4.0;
-        v.stamina = Math.min(v.staminaMax, v.stamina + stepDt * regenRate);
-        if (v.exhausted && v.stamina >= v.staminaMax * 0.6) {
-          v.exhausted = false;
-          if (v.task === 'Rehat') v.task = 'Jalan';
-        }
-      }
-
-    if ((v.pause || 0) > 0) {
+    if (v.pause > 0) {
       v.pause -= stepDt;
       v.moving = false;
       continue;
     }
-
-    if (v.state === 'WORK' || v.state === 'CHAT') {
-      v.taskTimer -= stepDt;
-      v.moving = false;
-      if (v.taskTimer <= 0) {
-        const spot = VILLAGE_SPOTS[Math.floor(Math.random() * VILLAGE_SPOTS.length)];
-        v.tx = spot[0];
-        v.ty = spot[1];
-        v.state = 'WALK';
-        v.task = 'Jalan';
-        if (typeof farmMode !== 'undefined' && farmMode === 'auto' && !v.exhausted) {
-            const target = pickFarmPlotForAgent(v);
-            if (target) {
-              v.tx = target.x;
-              v.ty = target.y;
-              v.state = 'WALK';
-              v.task = 'Rawat';
-              v.bubble = 'Rawat (AI)';
-              v.bubbleTimer = 1.5;
-            }
-        }
-      }
-      continue;
-    }
-
     const wx = v.x * WORLD_W;
     const wy = v.y * WORLD_H;
     const ttx = v.tx * WORLD_W;
@@ -797,47 +603,23 @@ function tryStartVillagerChat(a) {
     const dx = ttx - wx;
     const dy = tty - wy;
     const dist = Math.hypot(dx, dy);
-
     if (dist < 6) {
-  if (typeof farmMode !== 'undefined' && farmMode === 'auto' && !v.exhausted) {
-    const target = pickFarmPlotForAgent(v);
-    if (target) {
-      const wx = (typeof target.x === 'number' ? target.x : v.x) * WORLD_W;
-      const wy = (typeof target.y === 'number' ? target.y : v.y) * WORLD_H;
-      if (agentFarmActionAt(v, target.key, target.plot, wx, wy)) {
-        v.state = 'WORK';
-        v.taskTimer = 1.5;
-        continue;
-      }
+      const next = VILLAGE_SPOTS[Math.floor(Math.random() * VILLAGE_SPOTS.length)];
+      v.tx = next[0];
+      v.ty = next[1];
+      v.pause = 1.5 + Math.random() * 2.5;
+      continue;
     }
-  }
-    }
-
     v.dir = dx >= 0 ? 1 : -1;
     v.moving = true;
-    v.anim = (v.anim || 0) + stepDt;
-    v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
-    if (dist > 0.001)
+v.anim = (v.anim || 0) + stepDt;
+v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
     const move = Math.min(dist, v.speed * stepDt);
     v.x = (wx + (dx / dist) * move) / WORLD_W;
     v.y = (wy + (dy / dist) * move) / WORLD_H;
   }
-        if (farmMode === 'auto' && typeof plots !== 'undefined' && plots instanceof Map) {
-  autoFarmTimer += (typeof dt === 'number' ? dt : 0.016);
-  if (autoFarmTimer >= 1.5) {
-    autoFarmTimer = 0;
-    for (const [, plot] of plots.entries()) {
-      if (!plot || plot.state === 'ready') continue;
-      const now = Date.now();
-      if ((plot.aiBoostAt || 0) + 8000 > now) continue;
-      plot.aiBoostAt = now;
-      if (typeof plot.timer === 'number') plot.timer = Math.max(0, plot.timer - 3);
-      break;
-    }
-  }
 }
-      }
-        
+
 function drawVillagers(ctx) {
   const drawW = 36;
   const drawH = 54;
@@ -906,19 +688,6 @@ ctx.drawImage(
     ctx.fillText(label, px, labelY + 0.5);
 
     ctx.restore();
-    if (v.bubble) {
-      ctx.save();
-      ctx.font = '600 11px sans-serif';
-      ctx.textAlign = 'center';
-      const w = ctx.measureText(v.bubble).width + 12;
-      const bx = px - w / 2;
-      const by = topY - 24;
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(bx, by, w, 18);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(v.bubble, px, by + 13);
-      ctx.restore();
-    }
   }
 }
 
