@@ -474,6 +474,9 @@ function findBedAtWorld(wx, wy) {
       let mode = 'farm';
       let spriteMode = 'grid3x4';
       let cleanBg = true;
+      const FISH_SPOT = { x: WORLD_W * 0.5, y: WORLD_H * 0.80, radius: 135 };
+let fishing = { active: false, startedAt: 0, duration: 3500, biteReady: false };
+let fishCaught = Number(localStorage.getItem('dsku_fish')) || 0;
       let tapRing = null;
       let zoom = 1;
       let camX = 0;
@@ -601,6 +604,15 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.save();
+  ctx.beginPath();
+  ctx.arc(FISH_SPOT.x, FISH_SPOT.y, FISH_SPOT.radius, 0, Math.PI * 2);
+  ctx.strokeStyle = fishing.active ? '#38bdf8' : 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([8, 6]);
+  ctx.stroke();
+  ctx.restore();
+      }
       }
       function updateVillagers(dt) {
   const stepDt = Math.min(0.05, dt || 0.016);
@@ -729,7 +741,10 @@ ctx.drawImage(
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         updateVillagers(dt);
-
+if (fishing.active && !fishing.biteReady && now - fishing.startedAt >= fishing.duration) {
+    fishing.biteReady = true;
+    showToast('Ikan menyambar! Tekan Aksi');
+}
         let moving = false;
         if (player.targetX !== null && player.targetY !== null) {
           const dx = player.targetX - player.x;
@@ -884,8 +899,30 @@ function handleTouchEnd(e) {
 
 canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
 canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
-      
+function tryFishingAction(now = performance.now()) {
+  const dist = Math.hypot(player.x - FISH_SPOT.x, player.y - FISH_SPOT.y);
+  if (dist > FISH_SPOT.radius + 45) return false;
+  if (!fishing.active) {
+    fishing = { active: true, startedAt: now, duration: 3500, biteReady: false };
+    manualCamera = false;
+    showToast('Kail dilempar, tunggu ikan menyambar...');
+    return true;
+  }
+  if (fishing.biteReady) {
+    fishing.active = false;
+    fishing.biteReady = false;
+    fishCaught += 1;
+    coins += 25;
+    localStorage.setItem('dsku_fish', String(fishCaught));
+    localStorage.setItem('dsku_coins', String(coins));
+    showToast('Dapat ikan! +25 koin');
+  } else {
+    showToast('Belum ada sambaran...');
+  }
+  return true;
+}
 document.getElementById('btnAction').addEventListener('click', () => {
+  if (tryFishingAction()) return;
   if (lastTargetBed) {
     doActionAt(lastTargetBed.actionX * WORLD_W, lastTargetBed.actionY * WORLD_H);
   } else {
