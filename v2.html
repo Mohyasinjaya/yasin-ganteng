@@ -817,6 +817,7 @@ function tryStartVillagerChat(a) {
     v.moving = true;
     v.anim = (v.anim || 0) + stepDt;
     v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
+    if (dist > 0.001)
     const move = Math.min(dist, v.speed * stepDt);
     v.x = (wx + (dx / dist) * move) / WORLD_W;
     v.y = (wy + (dy / dist) * move) / WORLD_H;
