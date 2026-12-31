@@ -538,6 +538,17 @@ const playerId = getOrCreatePlayerId();
     claimLinkEl.href = `./claim.html?${q.toString()}`;
   }
 }
+      const CLAIM_ENDPOINT = "https://script.google.com/macros/s/AKfycbyLiQ4K6N1XaIygYhnIizT0QpHWbB0gKeScrgWXgAH7RQDr0Ms4YRK8Z0grP6jSuNjSeA/exec";
+
+async function submitClaimToSheet(payload) {
+  const res = await fetch(CLAIM_ENDPOINT, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  return { sent: true, status: res.type };
+}
 
 syncClaimBridge();
       let mode = 'farm';
