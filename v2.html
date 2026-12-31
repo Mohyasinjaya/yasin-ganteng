@@ -488,6 +488,18 @@ function findBedAtWorld(wx, wy) {
       const plots = new Map();
       let coins = Number(localStorage.getItem('dsku_coins')) || 500;
       let harvestCount = Number(localStorage.getItem('dsku_harvest')) || 0;
+      function getOrCreatePlayerId() {
+  let id = localStorage.getItem('dsku_player_id');
+  if (!id) {
+    const part1 = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const part2 = Date.now().toString(36).slice(-4).toUpperCase();
+    id = `P-${part1}-${part2}`;
+    localStorage.setItem('dsku_player_id', id);
+  }
+  return id;
+}
+
+const playerId = getOrCreatePlayerId();
       let mode = 'farm';
       let spriteMode = 'grid3x4';
       let cleanBg = true;
