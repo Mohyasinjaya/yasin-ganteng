@@ -502,6 +502,26 @@ function findBedAtWorld(wx, wy) {
 }
 
 const playerId = getOrCreatePlayerId();
+      function syncClaimBridge() {
+  const pid = (typeof playerId !== 'undefined' && playerId)
+    ? playerId
+    : (localStorage.getItem('dsku_player_id') || (typeof getOrCreatePlayerId === 'function' ? getOrCreatePlayerId() : '-'));
+  const c = Number(localStorage.getItem('dsku_coins')) || (typeof coins !== 'undefined' ? coins : 0);
+  const h = Number(localStorage.getItem('dsku_harvest')) || (typeof harvestCount !== 'undefined' ? harvestCount : 0);
+
+  const bagPlayerIdEl = document.getElementById('bagPlayerId');
+  if (bagPlayerIdEl) {
+    bagPlayerIdEl.textContent = `ID Pemain: ${pid}`;
+  }
+
+  const claimLinkEl = document.getElementById('btnOpenClaim');
+  if (claimLinkEl) {
+    const q = new URLSearchParams({ playerId: pid, coins: c, harvest: h });
+    claimLinkEl.href = `./claim.html?${q.toString()}`;
+  }
+}
+
+syncClaimBridge();
       let mode = 'farm';
       let spriteMode = 'grid3x4';
       let cleanBg = true;
