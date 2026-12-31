@@ -56,7 +56,7 @@
   <script>
     const params = new URLSearchParams(window.location.search);
     const playerId = params.get('playerId') || localStorage.getItem('dsku_player_id') || 'TANPA-ID';
-    const coins = Number(params.get('coins') ?? localStorage.getItem('dsku_coins') ?? 0) || 0;
+    let coins = Number(params.get('coins') ?? localStorage.getItem('dsku_coins') ?? 0) || 0;
     const harvest = Number(params.get('harvest') ?? localStorage.getItem('dsku_harvest') ?? 0) || 0;
 
     document.getElementById('vPlayerId').textContent = playerId;
@@ -91,6 +91,10 @@ async function sendClaimToSheet(data) {
         msgEl.textContent = 'Masukkan alamat wallet Solana yang valid dulu.';
         return;
       }
+      if (coins <= 0) {
+  msgEl.textContent = 'Koin sudah 0 atau sudah diklaim.';
+  return;
+      }
       localStorage.setItem('dsku_claim_wallet', wallet);
       const claimId = makeClaimId();
       const voucher = voucherEl.value.trim() || '-';
@@ -112,6 +116,10 @@ async function sendClaimToSheet(data) {
   wallet: wallet,
   coins: coins
 });
+      coins = 0;
+localStorage.setItem('dsku_coins', '0');
+localStorage.setItem('dsku_last_claim_id', claimId);
+document.getElementById('vCoins').textContent = '0';
     });
 
     document.getElementById('btnCopy').addEventListener('click', async () => {
