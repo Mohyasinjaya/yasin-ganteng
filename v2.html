@@ -607,6 +607,24 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
           ctx.fill();
         }
       }
+      const NPC_SAFE_ZONES = [
+  { xMin: 0.14, xMax: 0.43, yMin: 0.18, yMax: 0.36 }, // Hutan Atas Kiri
+  { xMin: 0.56, xMax: 0.84, yMin: 0.18, yMax: 0.36 }, // Hutan Atas Kanan
+  { xMin: 0.44, xMax: 0.55, yMin: 0.18, yMax: 0.76 }, // Jalur Utama Tengah
+  { xMin: 0.16, xMax: 0.42, yMin: 0.66, yMax: 0.82 }, // Zona Darat Kiri Bawah
+  { xMin: 0.64, xMax: 0.88, yMin: 0.64, yMax: 0.82 }  // Zona Darat Kanan Bawah
+];
+
+function clampToSafeZone(x, y) {
+  let best = { x, y, dist: Infinity };
+  for (const z of NPC_SAFE_ZONES) {
+    const cx = Math.min(z.xMax, Math.max(z.xMin, x));
+    const cy = Math.min(z.yMax, Math.max(z.yMin, y));
+    const d = Math.hypot(cx - x, cy - y);
+    if (d < best.dist) best = { x: cx, y: cy, dist: d };
+  }
+  return best;
+}
       function updateVillagers(dt) {
   const stepDt = Math.min(0.05, dt || 0.016);
   for (const v of VILLAGERS) {
@@ -634,8 +652,12 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
 v.anim = (v.anim || 0) + stepDt;
 v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
     const move = Math.min(dist, v.speed * stepDt);
-    v.x = (wx + (dx / dist) * move) / WORLD_W;
-    v.y = (wy + (dy / dist) * move) / WORLD_H;
+    const safe = clampToSafeZone(
+  (wx + (dx / dist) * move) / WORLD_W,
+  (wy + (dy / dist) * move) / WORLD_H
+);
+v.x = safe.x;
+v.y = safe.y;
   }
 }
 
