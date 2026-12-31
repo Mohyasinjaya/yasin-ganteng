@@ -634,9 +634,21 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
 v.anim = (v.anim || 0) + stepDt;
 v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
     const move = Math.min(dist, v.speed * stepDt);
-    v.x = (wx + (dx / dist) * move) / WORLD_W;
-    v.y = (wy + (dy / dist) * move) / WORLD_H;
-  }
+const nwx = wx + (dx / dist) * move;
+const nwy = wy + (dy / dist) * move;
+const isAnimal = ['Singa', 'Sapi', 'Kambing', 'Kucing', 'Ayam'].includes(v.name);
+
+if (isAnimal || !isNpcBlocked(nwx, nwy, NPC_BLOCK_RECTS)) {
+  v.x = nwx / WORLD_W;
+  v.y = nwy / WORLD_H;
+} else {
+  const next = VILLAGE_SPOTS[Math.floor(Math.random() * VILLAGE_SPOTS.length)];
+  v.tx = next[0];
+  v.ty = next[1];
+  v.pause = 0.8 + Math.random() * 1.2;
+  v.moving = false;
+}
+}
 }
 
 function drawVillagers(ctx) {
@@ -955,13 +967,31 @@ function openFishTiming(onResult) {
     onResult(hit);
   };
 }
-      const NPC_BLOCK_RECTS = [];
+      const NPC_BLOCK_RECTS = [
+  // Sesuaikan x, y, w, h dengan ukuran WORLD_W / WORLD_H di v2.html
+  { x: 420, y: 310, w: 180, h: 120 }, // rumah utama
+  { x: 120, y: 340, w: 260, h: 160 }, // blok sawah kiri atas
+  { x: 120, y: 540, w: 260, h: 170 }, // blok sawah kiri bawah
+  { x: 640, y: 540, w: 220, h: 160 }  // area pagar/kandang kanan
+];
+
+const NPC_WATER_SPOTS = [
+  { x: 920, y: 575, r: 55 },
+  { x: 865, y: 615, r: 55 },
+  { x: 815, y: 675, r: 60 },
+  { x: 775, y: 745, r: 65 },
+  { x: 705, y: 795, r: 75 },
+  { x: 595, y: 805, r: 95 },
+  { x: 495, y: 805, r: 95 },
+  { x: 425, y: 785, r: 75 }
+];
 
 function isNpcBlocked(x, y, blocks = NPC_BLOCK_RECTS) {
-  if (typeof FISHING_SPOTS !== 'undefined') {
-    const inWater = FISHING_SPOTS.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 14);
-    if (inWater) return true;
-  }
+  const spots = (typeof window !== 'undefined' && Array.isArray(window.FISHING_SPOTS))
+    ? window.FISHING_SPOTS
+    : NPC_WATER_SPOTS;
+  const inWater = spots.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 14);
+  if (inWater) return true;
   return blocks.some(b =>
     x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
   );
