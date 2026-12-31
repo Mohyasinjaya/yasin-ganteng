@@ -787,7 +787,8 @@ ctx.drawImage(
           }
         }
 
-PulauAudio.updateRiver(player.x, player.y);
+if (typeof updateAutoYasin === 'function') updateAutoYasin(dt);
+        PulauAudio.updateRiver(player.x, player.y);
         render(now);
         requestAnimationFrame(loop);
       }
