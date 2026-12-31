@@ -426,6 +426,17 @@
   (() => {
     'use strict';
 
+  const baseMapImg = new Image();
+  let baseMapReady = false;
+
+  baseMapImg.onload = () => {
+    baseMapReady = baseMapImg.naturalWidth > 0 && baseMapImg.naturalHeight > 0;
+  };
+  baseMapImg.onerror = () => {
+    console.warn('Gagal memuat ./assets/tile_pulau_dasar_v5.png');
+  };
+  baseMapImg.src = './assets/tile_pulau_dasar_v5.png';
+
     /* ==================== KONFIGURASI DUNIA ==================== */
     const WORLD_W = 960;
     const WORLD_H = 960;
@@ -1607,7 +1618,12 @@
       ctx.scale(zoom, zoom);
       ctx.translate(-Math.floor(camX), -Math.floor(camY));
 
-      ctx.drawImage(islandCanvas, 0, 0);
+      if (baseMapReady) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(baseMapImg, 0, 0, WORLD_W, WORLD_H);
+  } else {
+    ctx.drawImage(islandCanvas, 0, 0);
+      }
       drawRiver(now);
       drawFarmBeds();
 
