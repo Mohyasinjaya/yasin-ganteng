@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Klaim $DSKU — Batch / Voucher</title>
+  <style>
+    :root { --bg:#081720; --card:#0f2230; --line:#214256; --txt:#e7f3f8; --acc:#22c55e; }
+    * { box-sizing:border-box; font-family:system-ui,-apple-system,sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--txt); padding:16px; }
+    .box { max-width:560px; margin:0 auto; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+    h1 { margin:0 0 6px; font-size:20px; }
+    p.sub { margin:0 0 14px; font-size:13px; opacity:.8; }
+    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:14px; }
+    .stat { background:#081720; border:1px solid var(--line); border-radius:8px; padding:10px; }
+    .stat span { display:block; font-size:11px; opacity:.75; }
+    .stat strong { font-size:15px; word-break:break-all; }
+    label { display:block; font-size:13px; margin:10px 0 6px; }
+    input, textarea { width:100%; background:#081720; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:10px; font-size:14px; }
+    textarea { min-height:150px; font-family:ui-monospace,monospace; font-size:12px; }
+    .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    button, a.btn { border:0; border-radius:8px; padding:10px 14px; font-size:14px; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+    .primary { background:var(--acc); color:#04150b; }
+    .ghost { background:#183344; color:var(--txt); }
+    .msg { margin-top:10px; font-size:13px; color:#86efac; min-height:18px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Portal Klaim $DSKU</h1>
+    <p class="sub">Mode Opsi 2 (Batch / Voucher manual — tanpa private key di web).</p>
+
+    <div class="stats">
+      <div class="stat"><span>ID Pemain</span><strong id="vPlayerId">-</strong></div>
+      <div class="stat"><span>Koin</span><strong id="vCoins">0</strong></div>
+      <div class="stat"><span>Panen</span><strong id="vHarvest">0</strong></div>
+    </div>
+
+    <label for="walletInput">Alamat Wallet Solana (Phantom / OKX / Bitget)</label>
+    <input id="walletInput" type="text" placeholder="Contoh: 7xK...9mPq" autocomplete="off" />
+
+    <label for="voucherInput">Kode Voucher / Batch (opsional)</label>
+    <input id="voucherInput" type="text" placeholder="Contoh: BATCH-01 atau kosongkan" autocomplete="off" />
+
+    <div class="row">
+      <button id="btnGenerate" class="primary" type="button">Buat Format Klaim</button>
+      <button id="btnCopy" class="ghost" type="button">Salin Teks</button>
+      <a class="btn ghost" href="./v2.html">Kembali ke Game</a>
+    </div>
+
+    <label for="outputText">Hasil Rekap (siap kirim ke form / admin)</label>
+    <textarea id="outputText" readonly placeholder="Klik 'Buat Format Klaim' untuk menghasilkan data..."></textarea>
+    <div id="statusMsg" class="msg"></div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const playerId = params.get('playerId') || localStorage.getItem('dsku_player_id') || 'TANPA-ID';
+    const coins = Number(params.get('coins') ?? localStorage.getItem('dsku_coins') ?? 0) || 0;
+    const harvest = Number(params.get('harvest') ?? localStorage.getItem('dsku_harvest') ?? 0) || 0;
+
+    document.getElementById('vPlayerId').textContent = playerId;
+    document.getElementById('vCoins').textContent = coins;
+    document.getElementById('vHarvest').textContent = harvest;
+
+    const walletEl = document.getElementById('walletInput');
+    const voucherEl = document.getElementById('voucherInput');
+    const outEl = document.getElementById('outputText');
+    const msgEl = document.getElementById('statusMsg');
+
+    walletEl.value = localStorage.getItem('dsku_claim_wallet') || '';
+
+    function makeClaimId() {
+      const rnd = Math.random().toString(36).substring(2, 6).toUpperCase();
+      return `CLM-${Date.now().toString(36).toUpperCase()}-${rnd}`;
+    }
+
+    document.getElementById('btnGenerate').addEventListener('click', () => {
+      const wallet = walletEl.value.trim();
+      if (wallet.length < 20) {
+        msgEl.textContent = 'Masukkan alamat wallet Solana yang valid dulu.';
+        return;
+      }
+      localStorage.setItem('dsku_claim_wallet', wallet);
+      const claimId = makeClaimId();
+      const voucher = voucherEl.value.trim() || '-';
+      const payload = [
+        `ClaimID : ${claimId}`,
+        `PlayerID: ${playerId}`,
+        `Wallet  : ${wallet}`,
+        `Coins   : ${coins}`,
+        `Harvest : ${harvest}`,
+        `Voucher : ${voucher}`,
+        `Time    : ${new Date().toISOString()}`
+      ].join('\n');
+      outEl.value = payload;
+      msgEl.textContent = `Format siap disalin (${claimId}).`;
+    });
+
+    document.getElementById('btnCopy').addEventListener('click', async () => {
+      if (!outEl.value.trim()) {
+        msgEl.textContent = 'Buat format klaim dulu sebelum menyalin.';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(outEl.value);
+        msgEl.textContent = 'Teks klaim berhasil disalin.';
+      } catch {
+        outEl.select();
+        document.execCommand('copy');
+        msgEl.textContent = 'Teks disalin (mode kompatibilitas).';
+      }
+    });
+  </script>
+</body>
+</html>
