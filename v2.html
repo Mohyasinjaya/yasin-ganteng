@@ -847,6 +847,34 @@ canvas.addEventListener('pointerdown', (e) => {
       function touchDist(t1, t2) {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 }
+      const btnBag = document.getElementById('btnBag');
+const bagModal = document.getElementById('bagModal');
+const btnCloseBag = document.getElementById('btnCloseBag');
+const btnBagAction = document.getElementById('btnBagAction');
+const bagSeedInfo = document.getElementById('bagSeedInfo');
+
+if (btnBag && bagModal) {
+  btnBag.addEventListener('click', () => {
+    const open = bagModal.style.display !== 'block';
+    bagModal.style.display = open ? 'block' : 'none';
+    if (open && bagSeedInfo) {
+      const seedText = document.querySelector('[id*="seed"], .seed-badge')?.textContent?.trim();
+      bagSeedInfo.textContent = seedText ? `Bibit aktif: ${seedText}` : 'Mode: Panen > Tanam > Mancing';
+    }
+  });
+}
+
+if (btnCloseBag && bagModal) {
+  btnCloseBag.addEventListener('click', () => {
+    bagModal.style.display = 'none';
+  });
+}
+
+if (btnBagAction) {
+  btnBagAction.addEventListener('click', () => {
+    document.getElementById('btnAction')?.click();
+  });
+}
 
 canvas.addEventListener('touchstart', (e) => {
   if (e.touches.length === 2) {
