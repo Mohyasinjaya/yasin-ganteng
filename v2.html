@@ -321,7 +321,7 @@ function findBedAtWorld(wx, wy) {
   return { playAll, updateRiver };
 })();
    function drawPlayerTag(ctx, sx, sy, zoom) {
-  const line1 = 'Developer';
+  const line1 = 'Tak Sogi Ken Andik ilmu';
   const line2 = 'YASIN';
 
   ctx.save();
@@ -634,26 +634,8 @@ for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
 v.anim = (v.anim || 0) + stepDt;
 v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
     const move = Math.min(dist, v.speed * stepDt);
-const nwx = wx + (dx / dist) * move;
-const nwy = wy + (dy / dist) * move;
-const isAnimal = ['Singa', 'Sapi', 'Kambing', 'Kucing', 'Ayam'].includes(v.name);
-
-const inWater = isNpcWater(nwx, nwy);
-const inRect = !isAnimal && NPC_BLOCK_RECTS.some(b =>
-  nwx >= b.x && nwx <= b.x + b.w && nwy >= b.y && nwy <= b.y + b.h
-);
-
-if (!inWater && !inRect) {
-  v.x = nwx / WORLD_W;
-  v.y = nwy / WORLD_H;
-} else {
-  const next = VILLAGE_SPOTS[Math.floor(Math.random() * VILLAGE_SPOTS.length)];
-  v.tx = next[0];
-  v.ty = next[1];
-  v.pause = 0.8 + Math.random() * 1.2;
-  v.moving = false;
-}
-    }
+    v.x = (wx + (dx / dist) * move) / WORLD_W;
+    v.y = (wy + (dy / dist) * move) / WORLD_H;
   }
 }
 
@@ -972,69 +954,6 @@ function openFishTiming(onResult) {
     closeFishTiming();
     onResult(hit);
   };
-}
-      const NPC_BLOCK_RECTS = [
-  // Rumah utama (perlebar sedikit agar atap & teras tidak tertembus)
-  { x: 465, y: 295, w: 195, h: 145 },
-  // Blok sawah kiri atas & bawah
-  { x: 75,  y: 335, w: 300, h: 185 },
-  { x: 75,  y: 535, w: 300, h: 185 },
-  // Blok sawah tengah
-  { x: 205, y: 445, w: 360, h: 165 },
-  // Blok sawah kanan
-  { x: 675, y: 345, w: 255, h: 250 }
-];
-
-const NPC_WATER_SPOTS = [
-  // Danau tengah & bawah (menutup area Kak Bahri & tepi air)
-  { x: 520, y: 775, r: 95 },
-  { x: 615, y: 790, r: 95 },
-  { x: 425, y: 785, r: 80 },
-  // Sungai & aliran ke kanan
-  { x: 705, y: 795, r: 75 },
-  { x: 775, y: 745, r: 65 },
-  { x: 815, y: 675, r: 60 },
-  { x: 865, y: 615, r: 55 },
-  { x: 920, y: 575, r: 55 }
-];
-
-function isNpcWater(x, y) {
-  const spots = (typeof window !== 'undefined' && Array.isArray(window.FISHING_SPOTS))
-    ? window.FISHING_SPOTS
-    : NPC_WATER_SPOTS;
-  return spots.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 14);
-}
-
-function isNpcBlocked(x, y, blocks = NPC_BLOCK_RECTS) {
-  if (isNpcWater(x, y)) return true;
-  return blocks.some(b =>
-    x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
-  );
-}
-
-function stepNpcRoute(npc, blocks = NPC_BLOCK_RECTS, dt = 0.016) {
-  if (!npc || !Array.isArray(npc.route) || !npc.route.length) return;
-  const idx = npc.routeIdx || 0;
-  const wp = npc.route[idx];
-  const dx = wp.x - npc.x;
-  const dy = wp.y - npc.y;
-  const dist = Math.hypot(dx, dy);
-
-  if (dist < 6) {
-    npc.routeIdx = (idx + 1) % npc.route.length;
-    return;
-  }
-
-  const speed = (npc.speed || 42) * dt;
-  const nx = npc.x + (dx / dist) * speed;
-  const ny = npc.y + (dy / dist) * speed;
-
-  if (!isNpcBlocked(nx, ny, blocks)) {
-    npc.x = nx;
-    npc.y = ny;
-  } else {
-    npc.routeIdx = (idx + 1) % npc.route.length;
-  }
 }
 
 canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
