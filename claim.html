@@ -105,6 +105,13 @@ async function sendClaimToSheet(data) {
       ].join('\n');
       outEl.value = payload;
       msgEl.textContent = `Format siap disalin (${claimId}).`;
+      sendClaimToSheet({
+  batch_id: voucher === '-' ? 'BATCH-1' : voucher,
+  claim_id: claimId,
+  player_id: playerId,
+  wallet: wallet,
+  coins: coins
+});
     });
 
     document.getElementById('btnCopy').addEventListener('click', async () => {
