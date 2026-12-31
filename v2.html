@@ -3,16 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Desa Bersama Ayah &amp; Ibuk - Pulau v2</title>
+  <title>Ksatria Ladang &amp; Sungai</title>
   <style>
     :root {
-      --bg: #0c4a6e;
-      --panel: rgba(15, 23, 42, 0.88);
+      --bg: #082f49;
+      --panel: rgba(15, 23, 42, 0.86);
       --border: rgba(255, 255, 255, 0.2);
       --text: #f8fafc;
+      --muted: #cbd5e1;
       --accent: #22c55e;
-      --err: #ef4444;
+      --gold: #facc15;
+      --sky: #38bdf8;
+      --danger: #ef4444;
     }
+
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -20,6 +24,7 @@
       -webkit-user-select: none;
       -webkit-touch-callout: none;
     }
+
     html, body {
       margin: 0;
       padding: 0;
@@ -27,1075 +32,1629 @@
       height: 100%;
       background: var(--bg);
       color: var(--text);
-      font-family: system-ui, -apple-system, sans-serif;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       overflow: hidden;
       touch-action: none;
     }
-    #game {
+
+    #gameCanvas {
+      display: block;
       width: 100vw;
       height: 100vh;
-      display: block;
       image-rendering: pixelated;
+      image-rendering: crisp-edges;
     }
-    .hud {
+
+    /* HUD Atas */
+    .hud-top {
       position: fixed;
       top: 10px;
       left: 10px;
       right: 10px;
+      z-index: 15;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
       pointer-events: none;
-      z-index: 10;
     }
+
     .pill {
       pointer-events: auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 10px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 6px 10px;
       font-size: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      backdrop-filter: blur(6px);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
     }
+
+    .stat strong {
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .phase-badge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.18);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #e0f2fe;
+    }
+
     button {
-      background: #1e293b;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
+      font-family: inherit;
       font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      background: #1e293b;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
       cursor: pointer;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
     }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
     button.active {
       background: #14532d;
       border-color: var(--accent);
+      color: #dcfce7;
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35);
     }
-    .actions {
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-quest {
+      position: relative;
+      background: #312e81;
+      border-color: #818cf8;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #facc15;
+      border: 2px solid #0f172a;
+      display: none;
+    }
+
+    .badge-dot.show {
+      display: block;
+    }
+
+    /* HUD Bawah */
+    .hud-bottom {
       position: fixed;
-      right: 14px;
-      bottom: 14px;
-      z-index: 10;
+      left: 10px;
+      right: 10px;
+      bottom: 12px;
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .bottom-left {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 6px;
+      pointer-events: none;
+      max-width: 72vw;
     }
-    .actions button {
-      padding: 12px 16px;
-      border-radius: 14px;
-      font-weight: 700;
-      background: rgba(15, 23, 42, 0.92);
+
+    .zoom-row {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
     }
+
+    .zoom-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 18px;
+      font-weight: 800;
+      border-radius: 10px;
+      background: var(--panel);
+      backdrop-filter: blur(8px);
+    }
+
+    .seed-bar {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+      padding: 5px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .seed-btn {
+      padding: 6px 8px;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.2;
+      min-width: 56px;
+    }
+
+    .seed-cost {
+      font-size: 10px;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .action-wrap {
+      pointer-events: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    #btnAction {
+      padding: 14px 18px;
+      font-size: 14px;
+      font-weight: 800;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: #4ade80;
+      color: #ffffff;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+      min-width: 112px;
+      text-align: center;
+    }
+
+    #btnAction.fish-mode {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: #38bdf8;
+    }
+
+    #btnAction.bite-mode {
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      border-color: #fef08a;
+      color: #0f172a;
+      animation: pulseBtn 0.45s infinite alternate;
+    }
+
+    @keyframes pulseBtn {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    /* Toast */
     .toast {
       position: fixed;
+      top: 66px;
       left: 50%;
-      top: 64px;
-      transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.95);
-      border: 1px solid var(--border);
+      transform: translateX(-50%) translateY(-6px);
+      z-index: 30;
+      max-width: 90vw;
+      padding: 7px 14px;
       border-radius: 999px;
-      padding: 6px 14px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--border);
       font-size: 12px;
-      max-width: 92vw;
+      font-weight: 600;
+      text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       opacity: 0;
-      transition: opacity 0.2s;
       pointer-events: none;
-      z-index: 20;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
     }
-    .toast.show { opacity: 1; }
-    #auditModal {
-      display: none;
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Modal */
+    .modal-backdrop {
       position: fixed;
-      inset: 12px;
-      z-index: 30;
-      background: #0b1220;
-      border: 1px solid var(--border);
-      border-radius: 14px;
+      inset: 0;
+      z-index: 40;
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
       padding: 14px;
-      overflow: auto;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold);
+    }
+
+    .modal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       font-size: 12px;
     }
-    #auditModal.open { display: block; }
-    .audit-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-      gap: 8px;
+
+    .item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .item-sub {
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.2s ease;
+    }
+
+    .btn-sell-all {
+      width: 100%;
       margin-top: 10px;
+      padding: 10px;
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      border-color: #4ade80;
+      font-size: 13px;
     }
-    .audit-item {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px;
-      background: #11182e;
-    }
-    .ok { color: var(--accent); }
-    .fail { color: var(--err); }
   </style>
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <canvas id="gameCanvas"></canvas>
   <div id="toast" class="toast"></div>
 
-  <div class="hud">
-    <div class="pill">
-      <span>Koin: <strong id="hudCoins">500</strong></span>
-      <span>Panen: <strong id="hudHarvest">0</strong></span>
-      <span id="hudAsset">Aset: 0/6</span>
+  <!-- HUD Atas -->
+  <div class="hud-top">
+    <div class="pill stat">
+      <span>🪙 <strong id="uiCoins">120</strong></span>
+      <span>🌾 <strong id="uiCropTotal">0</strong></span>
+      <span>🐟 <strong id="uiFishTotal">0</strong></span>
+      <span class="phase-badge" id="uiTime">H1 • Pagi</span>
     </div>
+
     <div class="pill">
-      <button id="toolFarm" class="active">Tani</button>
-      <button id="toolInspect">Cek</button>
-      <button id="btnAudit">Log</button>
+      <button id="btnQuest" class="btn-quest">
+        📜 Misi
+        <span id="questDot" class="badge-dot"></span>
+      </button>
+      <button id="btnAudio">🔇 Suara</button>
     </div>
   </div>
 
-  <div class="actions">
-    <button id="btnAction">Aksi</button>
-    <button id="btnClaim">Bonus $DSKU</button>
-  </div>
-
-  <div id="auditModal">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-      <strong>Audit Aset (assets/)</strong>
-      <div style="display:flex;gap:6px;">
-        <button id="btnSpriteMode">Sprite: 3x4</button>
-        <button id="btnBgMode">BG: Clean</button>
-        <button id="btnCloseAudit">Tutup</button>
+  <!-- HUD Bawah -->
+  <div class="hud-bottom">
+    <div class="bottom-left">
+      <div class="zoom-row">
+        <button id="btnZoomIn" class="zoom-btn" aria-label="Perbesar">+</button>
+        <button id="btnZoomOut" class="zoom-btn" aria-label="Perkecil">−</button>
       </div>
+      <div class="seed-bar" id="seedBar"></div>
     </div>
-    <div id="auditSummary" style="margin-top:6px;"></div>
-    <div class="audit-grid" id="auditGrid"></div>
+
+    <div class="action-wrap">
+      <button id="btnAction">⚡ Aksi</button>
+    </div>
+  </div>
+
+  <!-- Modal Ringkas (Pasar / Upgrade / Misi) -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div id="modalTitle" class="modal-title">Menu</div>
+        <button id="btnCloseModal">Tutup</button>
+      </div>
+      <div id="modalBody" class="modal-list"></div>
+    </div>
   </div>
 
   <script>
-    (() => {
-      const toastEl = document.getElementById('toast');
-      const showToast = (msg) => {
-        if (!toastEl) return;
-        toastEl.textContent = String(msg);
-        toastEl.classList.add('show');
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
-      };
+  (() => {
+    'use strict';
 
-      window.onerror = (msg, _src, line) => showToast('Err L' + line + ': ' + msg);
-      window.addEventListener('unhandledrejection', (ev) => {
-        const reason = ev && ev.reason;
-        showToast('Promise Err: ' + (reason && reason.message ? reason.message : reason));
-      });
+    /* ==================== KONFIGURASI DUNIA ==================== */
+    const WORLD_W = 960;
+    const WORLD_H = 960;
+    const STORAGE_KEY = 'ksatria_ladang_sungai_v1';
 
-      const ASSET_BASE = new URL('./assets/', window.location.href).href;
-      const MAP_LAYERS = [
-  'tile_pulau_dasar_v5.png',
-  'tile_pulau_dasar_v4.png',
-  'tile_pulau_dasar_v3.png',
-  'tile_pulau_dasar_v2.png',
-  'tile_pulau_dasar_1.png'
-];
-      const PLAYER_FILE = 'yasin_walk_sheet.png';
-      const CROP_ASSETS = {
-  jagung: { seed: 'jagung_bibit.png', ripe: 'jagung_panin.png' },
-  padi:   { seed: 'padi_bibit.png',   ripe: 'padi_panin.png' },
-  wortel: { seed: 'wortel_bibit.png', ripe: 'wortel_panin.png' },
-  lobak:  { seed: 'lobak_bibit.png',  ripe: 'lobak_panin.png' },
-  tomat:  { seed: 'tomat_bibit.png',  ripe: 'tomat_panin.png' },
-};
-const CROP_KEYS = Object.keys(CROP_ASSETS);
-const CROP_FILES = CROP_KEYS.flatMap(k => [CROP_ASSETS[k].seed, CROP_ASSETS[k].ripe]);
-const ALL_FILES = [...MAP_LAYERS, PLAYER_FILE, ...CROP_FILES];
-const FISHING_ASSETS = {
-  rod: 'pancing_rod.png',
-  fish: 'ikan_sprites.png',
-  ripple: 'riak_pancing.png'
-};      
+    // 4 Jenis Tanaman
+    const CROPS = {
+      padi:   { id: 'padi',   name: 'Padi',   icon: '🌾', time: 8,  cost: 10, price: 24,  color: '#eab308', leaf: '#4ade80' },
+      jagung: { id: 'jagung', name: 'Jagung', icon: '🌽', time: 13, cost: 20, price: 48,  color: '#facc15', leaf: '#22c55e' },
+      cabai:  { id: 'cabai',  name: 'Cabai',  icon: '🌶️', time: 18, cost: 35, price: 92,  color: '#ef4444', leaf: '#16a34a' },
+      melon:  { id: 'melon',  name: 'Melon',  icon: '🍈', time: 24, cost: 60, price: 165, color: '#86efac', leaf: '#15803d' }
+    };
+    const CROP_KEYS = Object.keys(CROPS);
 
-      const WORLD_W = 1024;
-      const WORLD_H = 1024;
-      const GRID = 16;
-      const CELL = WORLD_W / GRID;
-const FARM_BEDS = Object.freeze([
-  { id: "1",  rx: 0.1924, ry: 0.3350, rw: 0.0527, rh: 0.0527, actionX: 0.2188, actionY: 0.3614, locked: true },
-  { id: "2",  rx: 0.2588, ry: 0.3350, rw: 0.0508, rh: 0.0527, actionX: 0.2842, actionY: 0.3614, locked: true },
-  { id: "3",  rx: 0.3262, ry: 0.3350, rw: 0.0527, rh: 0.0527, actionX: 0.3525, actionY: 0.3614, locked: true },
-  { id: "4",  rx: 0.3936, ry: 0.3350, rw: 0.0537, rh: 0.0527, actionX: 0.4204, actionY: 0.3614, locked: true },
-  { id: "B1", rx: 0.7070, ry: 0.3154, rw: 0.0879, rh: 0.0390, actionX: 0.7510, actionY: 0.3349, locked: true },
-  { id: "B2", rx: 0.7070, ry: 0.3633, rw: 0.0879, rh: 0.0459, actionX: 0.7510, actionY: 0.3863, locked: true },
-  { id: "C1", rx: 0.3140, ry: 0.4688, rw: 0.0879, rh: 0.0615, actionX: 0.3579, actionY: 0.4996, locked: true },
-  { id: "C2", rx: 0.4141, ry: 0.4678, rw: 0.0518, rh: 0.0586, actionX: 0.4400, actionY: 0.4971, locked: true },
-  { id: "C3", rx: 0.3140, ry: 0.5440, rw: 0.0879, rh: 0.0485, actionX: 0.3579, actionY: 0.5683, locked: true },
-  { id: "C4", rx: 0.4141, ry: 0.5440, rw: 0.0518, rh: 0.0475, actionX: 0.4400, actionY: 0.5678, locked: true },
-  { id: "D1", rx: 0.5322, ry: 0.4688, rw: 0.0537, rh: 0.0596, actionX: 0.5591, actionY: 0.4986, locked: true },
-  { id: "D2", rx: 0.6015, ry: 0.4688, rw: 0.0537, rh: 0.0596, actionX: 0.6284, actionY: 0.4986, locked: true },
-  { id: "D3", rx: 0.5322, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.5591, actionY: 0.5678, locked: true },
-  { id: "D4", rx: 0.6015, ry: 0.5440, rw: 0.0537, rh: 0.0475, actionX: 0.6284, actionY: 0.5678, locked: true },
-]);
-const DEBUG_BEDS = false;
-      const VILLAGER_BASE = new URL('./assets/', window.location.href).href;
+    // 3 Jenis Ikan
+    const FISH_TYPES = {
+      lele:   { id: 'lele',   name: 'Ikan Lele',   icon: '🐟', price: 32,  color: '#64748b' },
+      gurame: { id: 'gurame', name: 'Gurame',      icon: '🐠', price: 68,  color: '#38bdf8' },
+      arwana: { id: 'arwana', name: 'Arwana Emas', icon: '🐡', price: 155, color: '#facc15' }
+    };
+    const FISH_KEYS = Object.keys(FISH_TYPES);
 
-const VILLAGERS = [
-  { name: 'Ahmadi',      file: 'ahmadi.png',      x: 0.12, y: 0.26, tx: 0.26, ty: 0.20, speed: 26, pause: 0,   dir: 1 },
-  { name: 'Hoddin',      file: 'hoddin.png',      x: 0.86, y: 0.28, tx: 0.68, ty: 0.22, speed: 22, pause: 1.2, dir: -1 },
-  { name: 'Pak Rofieh',  file: 'pak_rofieh.png',  x: 0.14, y: 0.74, tx: 0.30, ty: 0.42, speed: 30, pause: 0.6, dir: 1 },
-  { name: 'Buk Hasia',   file: 'buk_basia.png',   x: 0.46, y: 0.20, tx: 0.52, ty: 0.40, speed: 20, pause: 1.8, dir: -1 },
-  { name: 'Buk Khosiah', file: 'puk_khosiah.png', x: 0.88, y: 0.54, tx: 0.74, ty: 0.46, speed: 32, pause: 0.8, dir: 1 },
-  { name: 'Buk Ije',     file: 'buk_ije.png',     x: 0.86, y: 0.84, tx: 0.72, ty: 0.80, speed: 28, pause: 0.4, dir: -1 },
-  { name: 'Buk Suli',    file: 'buk_suli.png',    x: 0.12, y: 0.48, tx: 0.34, ty: 0.78, speed: 18, pause: 2.2, dir: 1 },
-  { name: 'Rayyanza',      file: 'rayyanza.png',              x: 0.22, y: 0.30, tx: 0.46, ty: 0.18, speed: 25, pause: 0.5, dir: 1 },
-  { name: 'Revaldo',       file: 'revaldo.png',               x: 0.76, y: 0.24, tx: 0.88, ty: 0.28, speed: 27, pause: 1.0, dir: -1 },
-  { name: 'Aeva Pamela',   file: 'aeva_pamela.png',           x: 0.32, y: 0.62, tx: 0.14, ty: 0.72, speed: 23, pause: 1.4, dir: -1 },
-  { name: 'Ilham',         file: 'ilham.png',                 x: 0.64, y: 0.36, tx: 0.52, ty: 0.40, speed: 29, pause: 0.7, dir: 1 },
-  { name: 'Ila',           file: 'ila.png',                   x: 0.48, y: 0.86, tx: 0.24, ty: 0.90, speed: 21, pause: 1.6, dir: -1 },
-  { name: 'Burung Pipit',  file: 'burung_pipit_terbang.png',  x: 0.18, y: 0.22, tx: 0.88, ty: 0.28, speed: 46, pause: 0.2, dir: 1 },
-  { name: 'Burung Falcon', file: 'burung_falcon_terbang.png', x: 0.82, y: 0.18, tx: 0.10, ty: 0.24, speed: 52, pause: 0.2, dir: -1 },
-  { name: 'Burung Finex',  file: 'burung_finex_terbang.png',  x: 0.50, y: 0.16, tx: 0.90, ty: 0.54, speed: 48, pause: 0.3, dir: 1 },
-  { name: 'Singa',         file: 'singa.png',                 x: 0.78, y: 0.72, tx: 0.54, ty: 0.74, speed: 30, pause: 1.2, dir: -1 },
-  { name: 'Sapi',          file: 'sapi.png',                  x: 0.28, y: 0.52, tx: 0.12, ty: 0.46, speed: 15, pause: 2.5, dir: 1 },
-  { name: 'Kambing',       file: 'kambing.png',               x: 0.66, y: 0.60, tx: 0.74, ty: 0.46, speed: 19, pause: 2.0, dir: -1 },
-  { name: 'Kucing',        file: 'kucing.png',                x: 0.42, y: 0.44, tx: 0.30, ty: 0.42, speed: 28, pause: 1.1, dir: 1 },
-  { name: 'Ayam',          file: 'ayam.png',                  x: 0.58, y: 0.82, tx: 0.72, ty: 0.80, speed: 22, pause: 0.9, dir: 1 },
-  { name: 'Kak Bahri',   file: 'kak_bahri.png',   x: 0.54, y: 0.76, tx: 0.88, ty: 0.84, speed: 24, pause: 1.5, dir: 1 }
-];
+    // Sungai di sisi kanan & dermaga kayu
+    const RIVER = { x: 640, y: 120, w: 250, h: 720 };
+    const DOCK = { x: 580, y: 460, w: 120, h: 68 };
 
-const VILLAGE_SPOTS = [
-  [0.10, 0.24], [0.26, 0.20], [0.46, 0.18], [0.68, 0.22], [0.88, 0.28],
-  [0.12, 0.46], [0.30, 0.42], [0.52, 0.40], [0.74, 0.46], [0.90, 0.54],
-  [0.14, 0.72], [0.34, 0.78], [0.54, 0.74], [0.72, 0.80], [0.88, 0.84],
-  [0.24, 0.90]
-];
-
-for (const v of VILLAGERS) {
-  const img = new Image();
-  img.onload = () => { v.ready = img.naturalWidth > 0 && img.naturalHeight > 0; };
-  img.onerror = () => { v.ready = false; };
-  img.src = VILLAGER_BASE + v.file;
-  v.img = img;
-}
-function findBedAtWorld(wx, wy) {
-  const rx = wx / WORLD_W, ry = wy / WORLD_H;
-  return FARM_BEDS.find(b => rx >= b.rx && rx <= b.rx + b.rw && ry >= b.ry && ry <= b.ry + b.rh) || null;
-}
-      const images = new Map();
-      const statusMap = new Map();
-      let cleanPlayerCanvas = null;
-      const PulauAudio = (() => {
-  const tracks = {
-    birds: { file: 'burung_kicau.mp3', baseVol: 0.22 },
-    river: { file: 'air_terjun.mp3',   baseVol: 0.14 },
-  };
-  const players = {};
-  let built = false;
-
-  function build() {
-    if (built) return;
-    built = true;
-    for (const [k, cfg] of Object.entries(tracks)) {
-      const a = new Audio(new URL(cfg.file, ASSET_BASE).href);
-      a.loop = true;
-      a.preload = 'auto';
-      a.volume = cfg.baseVol;
-      players[k] = a;
+    // 12 Petak Ladang (3 baris x 4 kolom)
+    const FARM_BEDS = [];
+    const startX = 128;
+    const startY = 390;
+    const bedW = 86;
+    const bedH = 62;
+    const gapX = 18;
+    const gapY = 20;
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 4; c++) {
+        FARM_BEDS.push({
+          id: `P${r * 4 + c + 1}`,
+          x: startX + c * (bedW + gapX),
+          y: startY + r * (bedH + gapY),
+          w: bedW,
+          h: bedH
+        });
+      }
     }
-  }
 
-  function playAll() {
-    build();
-    Object.values(players).forEach((a) => {
-      if (a.paused) a.play().catch(() => {});
+    // Bangunan & NPC Desa
+    const MARKET = {
+      name: 'Pasar Desa',
+      npc: 'Bu Sari',
+      x: 150, y: 175, w: 136, h: 88,
+      interactX: 218, interactY: 282
+    };
+
+    const WORKSHOP = {
+      name: 'Bengkel Upgrade',
+      npc: 'Pak Budi',
+      x: 375, y: 175, w: 146, h: 88,
+      interactX: 448, interactY: 282
+    };
+
+    // Pohon & bunga dekoratif deterministik
+    const TREES = [
+      { x: 90, y: 165 }, { x: 92, y: 315 }, { x: 84, y: 690 }, { x: 145, y: 800 },
+      { x: 315, y: 790 }, { x: 485, y: 785 }, { x: 560, y: 205 }, { x: 562, y: 660 },
+      { x: 325, y: 150 }, { x: 560, y: 350 }
+    ];
+
+    const FLOWERS = [];
+    for (let i = 0; i < 36; i++) {
+      const fx = 95 + ((i * 113) % 480);
+      const fy = 120 + ((i * 179) % 720);
+      // Hindari menumpuk di petak ladang
+      const onBed = FARM_BEDS.some(b => fx > b.x - 14 && fx < b.x + b.w + 14 && fy > b.y - 14 && fy < b.y + b.h + 14);
+      if (!onBed && fy > 280) {
+        FLOWERS.push({
+          x: fx,
+          y: fy,
+          color: ['#f472b6', '#facc15', '#38bdf8', '#ffffff'][i % 4]
+        });
+      }
+    }
+
+    // Kunang-kunang untuk suasana malam
+    const FIREFLIES = Array.from({ length: 22 }, (_, i) => ({
+      x: 100 + ((i * 89) % 720),
+      y: 140 + ((i * 131) % 680),
+      phase: i * 0.7,
+      speed: 0.6 + (i % 5) * 0.25
+    }));
+
+    /* ==================== WEB AUDIO API (SYNTHESIS) ==================== */
+    const Sound = (() => {
+      let ac = null;
+      let enabled = false;
+
+      function ensure() {
+        if (!ac) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) ac = new Ctx();
+        }
+        if (ac && ac.state === 'suspended') ac.resume();
+      }
+
+      function tone(freq, dur = 0.1, type = 'sine', vol = 0.07, slide = 0) {
+        if (!enabled) return;
+        ensure();
+        if (!ac) return;
+        const now = ac.currentTime;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(50, freq + slide), now + dur);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      }
+
+      return {
+        toggle() {
+          enabled = !enabled;
+          if (enabled) {
+            ensure();
+            tone(523, 0.09, 'triangle', 0.08);
+            setTimeout(() => tone(659, 0.12, 'triangle', 0.07), 80);
+          }
+          return enabled;
+        },
+        plant: () => tone(310, 0.08, 'triangle', 0.07, 130),
+        harvest: () => {
+          tone(523, 0.08, 'square', 0.045);
+          setTimeout(() => tone(659, 0.09, 'square', 0.045), 75);
+          setTimeout(() => tone(784, 0.13, 'square', 0.05), 150);
+        },
+        splash: () => tone(240, 0.18, 'sine', 0.08, -120),
+        bite: () => {
+          tone(880, 0.09, 'square', 0.06);
+          setTimeout(() => tone(1174, 0.12, 'square', 0.06), 95);
+        },
+        coin: () => {
+          tone(987, 0.08, 'triangle', 0.07);
+          setTimeout(() => tone(1318, 0.14, 'triangle', 0.07), 70);
+        },
+        upgrade: () => {
+          tone(440, 0.09, 'triangle', 0.07);
+          setTimeout(() => tone(554, 0.09, 'triangle', 0.07), 80);
+          setTimeout(() => tone(659, 0.09, 'triangle', 0.07), 160);
+          setTimeout(() => tone(880, 0.16, 'triangle', 0.08), 240);
+        },
+        error: () => tone(180, 0.12, 'sawtooth', 0.05, -40)
+      };
+    })();
+
+    /* ==================== STATE & AUTO-SAVE ==================== */
+    const defaultState = () => ({
+      coins: 120,
+      day: 1,
+      dayTime: 0.08, // 0..1 siklus Pagi -> Siang -> Sore -> Malam
+      selectedSeed: 'padi',
+      hoeLevel: 1,
+      rodLevel: 1,
+      invCrops: { padi: 0, jagung: 0, cabai: 0, melon: 0 },
+      invFish: { lele: 0, gurame: 0, arwana: 0 },
+      plots: {},
+      quest: {
+        day: 1,
+        harvestDone: 0,
+        harvestTarget: 3,
+        harvestClaimed: false,
+        fishDone: 0,
+        fishTarget: 2,
+        fishClaimed: false
+      }
     });
-  }
 
-  function updateRiver(px, py) {
-    const river = players.river;
-    if (!river) return;
-    const dist = Math.hypot(px - WORLD_W * 0.78, py - WORLD_H * 0.82);
-    const near = Math.max(0, Math.min(1, 1 - dist / 520));
-    river.volume = Math.min(1, 0.14 + near * 0.56);
-  }
-
-  return { playAll, updateRiver };
-})();
-   function drawPlayerTag(ctx, sx, sy, zoom) {
-  const line1 = 'Tak Sogi Ken Andik ilmu';
-  const line2 = 'YASIN';
-
-  ctx.save();
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  ctx.font = '600 10px monospace';
-  const w1 = ctx.measureText(line1).width;
-  ctx.font = 'bold 11px monospace';
-  const w2 = ctx.measureText(line2).width;
-
-  const padX = 10;
-  const boxW = Math.max(w1, w2) + padX * 2;
-  const boxH = 28;
-  const radius = 12;
-  const boxX = sx - boxW / 2;
-  const boxY = sy - 64 * zoom;
-
-  ctx.fillStyle = 'rgba(252, 246, 232, 0.94)';
-  ctx.strokeStyle = '#3b2414';
-  ctx.lineWidth = 1.8;
-
-  ctx.beginPath();
-  if (typeof ctx.roundRect === 'function') {
-    ctx.roundRect(boxX, boxY, boxW, boxH, radius);
-  } else {
-    ctx.rect(boxX, boxY, boxW, boxH);
-  }
-  ctx.fill();
-  ctx.stroke();
-
-  // Gelembung kecil arah lamunan ke kepala Yasin
-  const dots = [
-    { x: sx, y: boxY + boxH + 5, r: 3.4 },
-    { x: sx - 2, y: boxY + boxH + 12, r: 2.1 },
-  ];
-  for (const d of dots) {
-    ctx.beginPath();
-    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  ctx.fillStyle = '#24140a';
-  ctx.font = '600 10px monospace';
-  ctx.fillText(line1, sx, boxY + 9.5);
-
-  ctx.font = 'bold 11px monospace';
-  ctx.fillText(line2, sx, boxY + 20.5);
-  ctx.restore();
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const base = defaultState();
+        return {
+          ...base,
+          ...parsed,
+          invCrops: { ...base.invCrops, ...(parsed.invCrops || {}) },
+          invFish: { ...base.invFish, ...(parsed.invFish || {}) },
+          plots: parsed.plots && typeof parsed.plots === 'object' ? parsed.plots : {},
+          quest: { ...base.quest, ...(parsed.quest || {}) }
+        };
+      } catch (_e) {
+        return defaultState();
+      }
     }
 
-      function buildCleanSprite(img) {
-        try {
-          const c = document.createElement('canvas');
-          c.width = img.naturalWidth;
-          c.height = img.naturalHeight;
-          const sctx = c.getContext('2d');
-          sctx.drawImage(img, 0, 0);
-          const data = sctx.getImageData(0, 0, c.width, c.height);
-          const px = data.data;
-          const w = c.width;
-          const h = c.height;
-          const seen = new Uint8Array(w * h);
-          const q = [];
+    const state = loadState();
 
-          const isBg = (idx) => {
-            const i = idx * 4;
-            const r = px[i];
-            const g = px[i + 1];
-            const b = px[i + 2];
-            const a = px[i + 3];
-            if (a === 0) return true;
-            const maxC = Math.max(r, g, b);
-            const minC = Math.min(r, g, b);
-            return minC > 210 && (maxC - minC) < 24;
-          };
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (_e) {}
+    }
 
-          for (let x = 0; x < w; x++) {
-            q.push(x, (h - 1) * w + x);
-          }
-          for (let y = 0; y < h; y++) {
-            q.push(y * w, y * w + (w - 1));
-          }
+    /* ==================== ELEMEN UI & UTILITAS ==================== */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const toastEl = document.getElementById('toast');
+    const uiCoins = document.getElementById('uiCoins');
+    const uiCropTotal = document.getElementById('uiCropTotal');
+    const uiFishTotal = document.getElementById('uiFishTotal');
+    const uiTime = document.getElementById('uiTime');
+    const questDot = document.getElementById('questDot');
+    const seedBar = document.getElementById('seedBar');
+    const btnAction = document.getElementById('btnAction');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
 
-          while (q.length) {
-            const idx = q.pop();
-            if (seen[idx] || !isBg(idx)) continue;
-            seen[idx] = 1;
-            px[idx * 4 + 3] = 0;
-            const x = idx % w;
-            const y = (idx / w) | 0;
-            if (x > 0) q.push(idx - 1);
-            if (x < w - 1) q.push(idx + 1);
-            if (y > 0) q.push(idx - w);
-            if (y < h - 1) q.push(idx + w);
-          }
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2300);
+    }
 
-          sctx.putImageData(data, 0, 0);
-          return c;
-        } catch (_e) {
-          return null;
-        }
+    function getPhaseInfo(t) {
+      if (t < 0.28) return { name: 'Pagi',  tint: 'rgba(255, 228, 181, 0.08)' };
+      if (t < 0.60) return { name: 'Siang', tint: 'rgba(255, 255, 255, 0.00)' };
+      if (t < 0.80) return { name: 'Sore',  tint: 'rgba(251, 146, 60, 0.22)' };
+      return         { name: 'Malam', tint: 'rgba(15, 23, 42, 0.48)' };
+    }
+
+    function getGrowSpeedMult() {
+      // Setiap naik level cangkul mempercepat waktu tumbuh 15% (min 40% dari waktu asli)
+      return Math.max(0.4, 1 - (state.hoeLevel - 1) * 0.15);
+    }
+
+    function getCropCountTotal() {
+      return CROP_KEYS.reduce((s, k) => s + (state.invCrops[k] || 0), 0);
+    }
+
+    function getFishCountTotal() {
+      return FISH_KEYS.reduce((s, k) => s + (state.invFish[k] || 0), 0);
+    }
+
+    function hasClaimableQuest() {
+      const q = state.quest;
+      return (!q.harvestClaimed && q.harvestDone >= q.harvestTarget) ||
+             (!q.fishClaimed && q.fishDone >= q.fishTarget);
+    }
+
+    function renderSeedBar() {
+      seedBar.innerHTML = '';
+      for (const k of CROP_KEYS) {
+        const c = CROPS[k];
+        const b = document.createElement('button');
+        b.className = 'seed-btn' + (state.selectedSeed === k ? ' active' : '');
+        b.innerHTML = `<span>${c.icon} ${c.name}</span><span class="seed-cost">🪙${c.cost}</span>`;
+        b.addEventListener('click', () => {
+          state.selectedSeed = k;
+          renderSeedBar();
+          saveState();
+          showToast(`Bibit: ${c.name} (${c.cost} koin)`);
+        });
+        seedBar.appendChild(b);
       }
+    }
 
-      function loadAssets() {
-        return Promise.all(
-          ALL_FILES.map((file) => new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-              if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                images.set(file, img);
-                statusMap.set(file, { ok: true, w: img.naturalWidth, h: img.naturalHeight });
-                if (file === PLAYER_FILE) cleanPlayerCanvas = buildCleanSprite(img);
-              } else {
-                statusMap.set(file, { ok: false, reason: 'empty' });
-              }
-              resolve();
-            };
-            img.onerror = () => {
-              statusMap.set(file, { ok: false, reason: '404' });
-              resolve();
-            };
-            img.src = ASSET_BASE + encodeURIComponent(file);
-          }))
-        );
+    function updateHUD() {
+      uiCoins.textContent = String(state.coins);
+      uiCropTotal.textContent = String(getCropCountTotal());
+      uiFishTotal.textContent = String(getFishCountTotal());
+      const phase = getPhaseInfo(state.dayTime);
+      uiTime.textContent = `H${state.day} • ${phase.name}`;
+      questDot.classList.toggle('show', hasClaimableQuest());
+
+      // Label tombol Aksi kontekstual
+      btnAction.classList.remove('fish-mode', 'bite-mode');
+      if (fishing.state === 'bite') {
+        btnAction.textContent = '❗ TARIK!';
+        btnAction.classList.add('bite-mode');
+      } else if (fishing.state === 'waiting') {
+        btnAction.textContent = '⏳ Tunggu...';
+        btnAction.classList.add('fish-mode');
+      } else if (isNearDock(player.x, player.y)) {
+        btnAction.textContent = '🎣 Pancing';
+        btnAction.classList.add('fish-mode');
+      } else if (getNearestBed(player.x, player.y, 70)) {
+        const bed = getNearestBed(player.x, player.y, 70);
+        const plot = state.plots[bed.id];
+        if (!plot) btnAction.textContent = '🌱 Tanam';
+        else if (isPlotReady(plot)) btnAction.textContent = '✨ Panen';
+        else btnAction.textContent = '⏱ Cek';
+      } else if (isNearBuilding(player.x, player.y, MARKET, 78)) {
+        btnAction.textContent = '🏪 Pasar';
+      } else if (isNearBuilding(player.x, player.y, WORKSHOP, 78)) {
+        btnAction.textContent = '🛠️ Upgrade';
+      } else {
+        btnAction.textContent = '⚡ Aksi';
       }
+    }
 
-      function getActiveMapImage() {
-        for (const file of MAP_LAYERS) {
-          const img = images.get(file);
-          if (img) return img;
-        }
-        return null;
-      }
+    /* ==================== MODAL (PASAR / UPGRADE / MISI) ==================== */
+    function closeModal() {
+      modalBackdrop.classList.remove('open');
+    }
+    document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
 
-      const canvas = document.getElementById('game');
-      const ctx = canvas.getContext('2d');
+    function openMarketModal() {
+      modalTitle.textContent = '🏪 Pasar Desa — Jual Hasil';
+      modalBody.innerHTML = '';
 
-      const player = {
-        x: WORLD_W * 0.5,
-        y: WORLD_H * 0.62,
-        targetX: null,
-        targetY: null,
-        speed: 210,
-        radius: 14,
-        dir: 0,
-        frame: 1,
-        anim: 0
+      let totalValue = 0;
+
+      const addRow = (icon, name, qty, price, onSell) => {
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        const subTotal = qty * price;
+        totalValue += subTotal;
+        row.innerHTML = `
+          <div class="item-info">
+            <strong>${icon} ${name} ×${qty}</strong>
+            <span class="item-sub">Harga: 🪙${price}/pcs</span>
+          </div>
+          <button ${qty <= 0 ? 'disabled' : ''}>Jual (+${subTotal})</button>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          onSell();
+          Sound.coin();
+          saveState();
+          updateHUD();
+          openMarketModal();
+        });
+        modalBody.appendChild(row);
       };
 
-      const plots = new Map();
-      let coins = Number(localStorage.getItem('dsku_coins')) || 500;
-      let harvestCount = Number(localStorage.getItem('dsku_harvest')) || 0;
-      let mode = 'farm';
-      let spriteMode = 'grid3x4';
-      let cleanBg = true;
-      let tapRing = null;
-      let zoom = 1;
-      let camX = 0;
-      let camY = 0;
-      let pinchZoom = 1;
-let pinchStartDist = 0;
-let pinchStartZoom = 1;
-let manualCamera = false;
-      function getMinZoom() {
-  return Math.min(window.innerWidth / WORLD_W, window.innerHeight / WORLD_H);
+      for (const k of CROP_KEYS) {
+        const c = CROPS[k];
+        const qty = state.invCrops[k] || 0;
+        addRow(c.icon, c.name, qty, c.price, () => {
+          state.coins += qty * c.price;
+          state.invCrops[k] = 0;
+          showToast(`Terjual ${qty} ${c.name} (+${qty * c.price} koin)`);
+        });
       }
 
-      function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
-        canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.imageSmoothingEnabled = false;
-        canvas.style.touchAction = 'none';
-
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const minZoom = getMinZoom();
-zoom = Math.max(minZoom, Math.min(2.2, minZoom * pinchZoom));
-      }
-      window.addEventListener('resize', resize);
-      resize();
-
-      function updateCamera() {
-  const vw = window.innerWidth / zoom;
-  const vh = window.innerHeight / zoom;
-  if (manualCamera) {
-    camX = Math.max(0, Math.min(Math.max(0, WORLD_W - vw), camX));
-    camY = Math.max(0, Math.min(Math.max(0, WORLD_H - vh), camY));
-    return;
-  }
-  if (WORLD_W <= vw) camX = (WORLD_W - vw) / 2;
-  else camX = Math.max(0, Math.min(WORLD_W - vw, player.x - vw / 2));
-
-  if (WORLD_H <= vh) camY = (WORLD_H - vh) / 2;
-  else camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
+      for (const k of FISH_KEYS) {
+        const f = FISH_TYPES[k];
+        const qty = state.invFish[k] || 0;
+        addRow(f.icon, f.name, qty, f.price, () => {
+          state.coins += qty * f.price;
+          state.invFish[k] = 0;
+          showToast(`Terjual ${qty} ${f.name} (+${qty * f.price} koin)`);
+        });
       }
 
-      function drawWorld(now) {
-        const mapImg = getActiveMapImage();
-        if (mapImg) {
-          ctx.drawImage(mapImg, 0, 0, WORLD_W, WORLD_H);
-        } else {
-          ctx.fillStyle = '#1d6fa5';
-          ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-        }
+      const sellAllBtn = document.createElement('button');
+      sellAllBtn.className = 'btn-sell-all';
+      sellAllBtn.disabled = totalValue <= 0;
+      sellAllBtn.textContent = totalValue > 0 ? `💰 Jual Semua (+${totalValue} koin)` : 'Tas masih kosong';
+      sellAllBtn.addEventListener('click', () => {
+        for (const k of CROP_KEYS) state.invCrops[k] = 0;
+        for (const k of FISH_KEYS) state.invFish[k] = 0;
+        state.coins += totalValue;
+        Sound.coin();
+        saveState();
+        updateHUD();
+        showToast(`Semua terjual! +${totalValue} koin`);
+        openMarketModal();
+      });
+      modalBody.appendChild(sellAllBtn);
 
-        for (const [key, plot] of plots.entries()) {
-  const bed = FARM_BEDS.find((b) => b.id === key);
-  if (!bed) continue;
-
-  const bx = bed.rx * WORLD_W;
-  const by = bed.ry * WORLD_H;
-  const bw = bed.rw * WORLD_W;
-  const bh = bed.rh * WORLD_H;
-
-  const ready = plot.state === 'ready';
-  const cropDef = CROP_ASSETS[plot.crop] || CROP_ASSETS.jagung;
-  const file = ready ? cropDef.ripe : cropDef.seed;
-  const sprite = images.get(file);
-
-  if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-    const cols = 4, rows = 2, pad = 2;
-const cellW = (bw - pad * (cols + 1)) / cols;
-const cellH = (bh - pad * (rows + 1)) / rows;
-for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
-  ctx.drawImage(sprite, bx + pad + c * (cellW + pad), by + pad + r * (cellH + pad), cellW, cellH);
-  } else {
-    ctx.fillStyle = ready ? 'rgba(250, 204, 21, 0.45)' : 'rgba(34, 197, 94, 0.35)';
-    ctx.fillRect(bx, by, bw, bh);
-  }
-
-  ctx.fillStyle = '#fff72a';
-  ctx.font = 'bold 11px system-ui';
-  ctx.textAlign = 'center';
-  ctx.fillText(ready ? 'PANEN' : `${Math.max(1, Math.ceil(plot.timer))}s`, bx + bw / 2, by - 3);
-        }
-
-        if (tapRing && now - tapRing.t < 650) {
-          const p = (now - tapRing.t) / 650;
-          ctx.strokeStyle = `rgba(250, 204, 21, ${1 - p})`;
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(tapRing.x, tapRing.y, 12 + p * 22, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-
-        ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
-        ctx.beginPath();
-        ctx.ellipse(player.x, player.y + 10, 14, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        const rawSheet = images.get(PLAYER_FILE);
-        const sheet = cleanBg && cleanPlayerCanvas ? cleanPlayerCanvas : rawSheet;
-        if (sheet) {
-          if (spriteMode === 'full') {
-            ctx.drawImage(sheet, Math.floor(player.x - 36), Math.floor(player.y - 72), 72, 72);
-          } else {
-            const fw = Math.floor(sheet.width / 3);
-            const fh = Math.floor(sheet.height / 4);
-            const drawW = 48;
-            const drawH = Math.round(drawW * (fh / Math.max(1, fw)));
-            ctx.drawImage(
-              sheet,
-              player.frame * fw,
-              player.dir * fh,
-              fw,
-              fh,
-              Math.floor(player.x - drawW / 2),
-              Math.floor(player.y - drawH + 14),
-              drawW,
-              drawH
-            );
-          }
-        } else {
-          ctx.fillStyle = '#f59e0b';
-          ctx.beginPath();
-          ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-      function updateVillagers(dt) {
-  const stepDt = Math.min(0.05, dt || 0.016);
-  for (const v of VILLAGERS) {
-    if (v.pause > 0) {
-      v.pause -= stepDt;
-      v.moving = false;
-      continue;
+      modalBackdrop.classList.add('open');
     }
-    const wx = v.x * WORLD_W;
-    const wy = v.y * WORLD_H;
-    const ttx = v.tx * WORLD_W;
-    const tty = v.ty * WORLD_H;
-    const dx = ttx - wx;
-    const dy = tty - wy;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 6) {
-      const next = VILLAGE_SPOTS[Math.floor(Math.random() * VILLAGE_SPOTS.length)];
-      v.tx = next[0];
-      v.ty = next[1];
-      v.pause = 1.5 + Math.random() * 2.5;
-      continue;
+
+    function openUpgradeModal() {
+      modalTitle.textContent = '🛠️ Bengkel Upgrade';
+      modalBody.innerHTML = '';
+
+      const hoeCost = state.hoeLevel * 120;
+      const rodCost = state.rodLevel * 140;
+      const hoeMax = state.hoeLevel >= 5;
+      const rodMax = state.rodLevel >= 5;
+
+      const hoeRow = document.createElement('div');
+      hoeRow.className = 'list-item';
+      hoeRow.innerHTML = `
+        <div class="item-info">
+          <strong>⛏️ Cangkul Lv.${state.hoeLevel} ${hoeMax ? '(MAKS)' : ''}</strong>
+          <span class="item-sub">Tanaman tumbuh lebih cepat (-15%/lv)</span>
+        </div>
+        <button ${hoeMax || state.coins < hoeCost ? 'disabled' : ''}>${hoeMax ? 'Maks' : `🪙${hoeCost}`}</button>
+      `;
+      hoeRow.querySelector('button').addEventListener('click', () => {
+        if (hoeMax || state.coins < hoeCost) return;
+        state.coins -= hoeCost;
+        state.hoeLevel += 1;
+        Sound.upgrade();
+        saveState();
+        updateHUD();
+        showToast(`Cangkul naik ke Lv.${state.hoeLevel}!`);
+        openUpgradeModal();
+      });
+      modalBody.appendChild(hoeRow);
+
+      const rodRow = document.createElement('div');
+      rodRow.className = 'list-item';
+      rodRow.innerHTML = `
+        <div class="item-info">
+          <strong>🎣 Pancing Lv.${state.rodLevel} ${rodMax ? '(MAKS)' : ''}</strong>
+          <span class="item-sub">Peluang Gurame &amp; Arwana Emas meningkat</span>
+        </div>
+        <button ${rodMax || state.coins < rodCost ? 'disabled' : ''}>${rodMax ? 'Maks' : `🪙${rodCost}`}</button>
+      `;
+      rodRow.querySelector('button').addEventListener('click', () => {
+        if (rodMax || state.coins < rodCost) return;
+        state.coins -= rodCost;
+        state.rodLevel += 1;
+        Sound.upgrade();
+        saveState();
+        updateHUD();
+        showToast(`Pancing naik ke Lv.${state.rodLevel}!`);
+        openUpgradeModal();
+      });
+      modalBody.appendChild(rodRow);
+
+      modalBackdrop.classList.add('open');
     }
-    v.dir = dx >= 0 ? 1 : -1;
-    v.moving = true;
-v.anim = (v.anim || 0) + stepDt;
-v.row = Math.abs(dy) > Math.abs(dx) ? (dy > 0 ? 0 : 3) : (dx < 0 ? 1 : 2);
-    const move = Math.min(dist, v.speed * stepDt);
-    v.x = (wx + (dx / dist) * move) / WORLD_W;
-    v.y = (wy + (dy / dist) * move) / WORLD_H;
-  }
-}
 
-function drawVillagers(ctx) {
-  const drawW = 36;
-  const drawH = 54;
+    function openQuestModal() {
+      modalTitle.textContent = `📜 Misi Harian — Hari ${state.day}`;
+      modalBody.innerHTML = '';
+      const q = state.quest;
 
-  for (const v of VILLAGERS) {
-    const px = v.x * WORLD_W;
-    const py = v.y * WORLD_H;
-    const topY = py - drawH + 10;
+      const buildQuestRow = (title, done, target, claimed, reward, onClaim) => {
+        const pct = Math.min(100, Math.round((done / target) * 100));
+        const ready = !claimed && done >= target;
+        const row = document.createElement('div');
+        row.className = 'list-item';
+        row.style.flexDirection = 'column';
+        row.style.alignItems = 'stretch';
+        row.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div class="item-info">
+              <strong>${title}</strong>
+              <span class="item-sub">Progres: ${Math.min(done, target)}/${target} • Hadiah: 🪙${reward}</span>
+            </div>
+            <button ${ready ? '' : 'disabled'} style="${ready ? 'background:#16a34a;border-color:#4ade80;' : ''}">
+              ${claimed ? 'Selesai' : ready ? 'Klaim' : 'Belum'}
+            </button>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;"></div></div>
+        `;
+        row.querySelector('button').addEventListener('click', () => {
+          if (!ready) return;
+          onClaim();
+          Sound.coin();
+          saveState();
+          updateHUD();
+          openQuestModal();
+        });
+        modalBody.appendChild(row);
+      };
 
-    ctx.save();
+      buildQuestRow(
+        '🌾 Panen 3 Tanaman',
+        q.harvestDone, q.harvestTarget, q.harvestClaimed, 90,
+        () => {
+          q.harvestClaimed = true;
+          state.coins += 90;
+          showToast('Misi Panen selesai! +90 koin');
+        }
+      );
 
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.beginPath();
-    ctx.ellipse(px, py + 8, 10, 4.5, 0, 0, Math.PI * 2);
-    ctx.fill();
+      buildQuestRow(
+        '🎣 Pancing 2 Ikan',
+        q.fishDone, q.fishTarget, q.fishClaimed, 110,
+        () => {
+          q.fishClaimed = true;
+          state.coins += 110;
+          showToast('Misi Pancing selesai! +110 koin');
+        }
+      );
 
-    if (v.ready && v.img) {
+      modalBackdrop.classList.add('open');
+    }
+
+    document.getElementById('btnQuest').addEventListener('click', openQuestModal);
+    document.getElementById('btnAudio').addEventListener('click', (e) => {
+      const on = Sound.toggle();
+      e.currentTarget.textContent = on ? '🔊 Suara' : '🔇 Suara';
+      e.currentTarget.classList.toggle('active', on);
+      showToast(on ? 'Suara aktif' : 'Suara dimatikan');
+    });
+
+    /* ==================== PEMAIN, MEMANCING, & KAMERA ==================== */
+    const player = {
+      x: 340,
+      y: 330,
+      targetX: null,
+      targetY: null,
+      speed: 205,
+      dir: 0, // 0 bawah, 1 kiri, 2 kanan, 3 atas
+      moving: false,
+      anim: 0
+    };
+
+    const fishing = {
+      state: 'idle', // 'idle' | 'waiting' | 'bite'
+      timer: 0,
+      bobberX: DOCK.x + DOCK.w + 32,
+      bobberY: DOCK.y + DOCK.h / 2
+    };
+
+    let tapRing = null;
+    let zoom = 1;
+    let pinchZoom = 1;
+    let camX = 0;
+    let camY = 0;
+
+    function getMinZoom() {
+      return Math.min(window.innerWidth / WORLD_W, window.innerHeight / WORLD_H);
+    }
+    function applyZoom(mult) {
+      const minZ = getMinZoom();
+      pinchZoom = Math.max(1, Math.min(2.4, mult));
+      zoom = Math.max(minZ, Math.min(2.4, minZ * pinchZoom));
+    }
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+      canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      const cols = 3, rows = 4;
-const fw = v.img.naturalWidth / cols;
-const fh = v.img.naturalHeight / rows;
-const col = v.moving ? Math.floor((v.anim || 0) * 7) % cols : 1;
-const row = v.row ?? 0;
-ctx.drawImage(
-  v.img,
-  col * fw,
-  row * fh,
-  fw,
-  fh,
-  Math.floor(px - drawW / 2),
-  Math.floor(topY),
-  drawW,
-  drawH
-);
-    } else {
-      ctx.fillStyle = v.color;
-      ctx.beginPath();
-      ctx.arc(px, py - 2, 8, 0, Math.PI * 2);
-      ctx.fill();
+      applyZoom(pinchZoom);
     }
+    window.addEventListener('resize', resize);
+    resize();
 
-    const label = v.name;
-    ctx.font = 'bold 10px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
+    document.getElementById('btnZoomIn').addEventListener('click', () => applyZoom(pinchZoom + 0.25));
+    document.getElementById('btnZoomOut').addEventListener('click', () => applyZoom(pinchZoom - 0.25));
 
-    const padX = 6;
-    const boxH = 15;
-    const boxW = ctx.measureText(label).width + padX * 2;
-    const labelY = topY - 10;
-
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-    ctx.beginPath();
-    if (typeof ctx.roundRect === 'function') {
-      ctx.roundRect(px - boxW / 2, labelY - boxH / 2, boxW, boxH, 6);
-    } else {
-      ctx.rect(px - boxW / 2, labelY - boxH / 2, boxW, boxH);
-    }
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillText(label, px, labelY + 0.5);
-
-    ctx.restore();
-  }
-}
-
-      function render(now) {
-        updateCamera();
-        ctx.fillStyle = '#0c4a6e';
-        ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
-
-        ctx.save();
-        ctx.scale(zoom, zoom);
-        ctx.translate(-Math.floor(camX), -Math.floor(camY));
-        drawWorld(now);
-        drawVillagers(ctx);
-        ctx.restore();
-        const sx = (player.x - Math.floor(camX)) * zoom;
-        const sy = (player.y - Math.floor(camY)) * zoom;
-        drawPlayerTag(ctx, sx, sy, zoom);
-
-        document.getElementById('hudCoins').textContent = String(coins);
-        document.getElementById('hudHarvest').textContent = String(harvestCount);
-      }
-
-      let last = performance.now();
-      function loop(now) {
-        const dt = Math.min(0.05, (now - last) / 1000);
-        last = now;
-        updateVillagers(dt);
-
-        let moving = false;
-        if (player.targetX !== null && player.targetY !== null) {
-          const dx = player.targetX - player.x;
-          const dy = player.targetY - player.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 4) {
-            player.x = player.targetX;
-            player.y = player.targetY;
-            player.targetX = null;
-            player.targetY = null;
-          } else {
-            moving = true;
-            const step = Math.min(dist, player.speed * dt);
-            player.x += (dx / dist) * step;
-            player.y += (dy / dist) * step;
-            player.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 2) : (dy < 0 ? 3 : 0);
-          }
-        }
-
-        if (moving) {
-          player.anim += dt;
-          if (player.anim > 0.14) {
-            player.frame = (player.frame + 1) % 3;
-            player.anim = 0;
-          }
-        } else {
-          player.frame = 1;
-          player.anim = 0;
-        }
-
-        for (const plot of plots.values()) {
-          if (plot.state === 'planted') {
-            plot.timer -= dt;
-            if (plot.timer <= 0) {
-              plot.timer = 0;
-              plot.state = 'ready';
-            }
-          }
-        }
-
-PulauAudio.updateRiver(player.x, player.y);
-        render(now);
-        requestAnimationFrame(loop);
-      }
-
-      function doActionAt(wx, wy) {
-  const bed = findBedAtWorld(wx, wy);
-  if (!bed) {
-    showToast('Arahkan ke petak tanah');
-    return;
-  }
-
-  player.targetX = bed.actionX * WORLD_W;
-  player.targetY = bed.actionY * WORLD_H;
-
-  const key = bed.id;
-  const existing = plots.get(key);
-
-        if (mode === 'inspect') {
-          showToast(existing ? (existing.state === 'ready' ? 'Siap panen!' : `Tumbuh ${Math.ceil(existing.timer)}s`) : `Petak (${gx},${gy})`);
-          return;
-        }
-        if (existing && existing.state === 'ready') {
-          plots.delete(key);
-          coins += 40;
-          harvestCount += 1;
-          localStorage.setItem('dsku_coins', String(coins));
-          localStorage.setItem('dsku_harvest', String(harvestCount));
-          showToast('Panen +40 koin');
-          return;
-        }
-        if (!existing) {
-          if (coins < 15) {
-            showToast('Koin kurang (butuh 15)');
-            return;
-          }
-          coins -= 15;
-          const crop = CROP_ASSETS[selectedCrop] ? selectedCrop : 'jagung';
-plots.set(key, { crop, state: 'planted', timer: 120 });
-          localStorage.setItem('dsku_coins', String(coins));
-          showToast('Bibit ditanam (-15)');
-        } else {
-          showToast('Tunggu bibit matang');
-        }
-      }
-
-      let lastTargetBed = null;
-canvas.addEventListener('pointerdown', (e) => {
-  PulauAudio.playAll();
-  const wx = e.clientX / zoom + camX;
-  const wy = e.clientY / zoom + camY;
-  const pickedBed = findBedAtWorld(wx, wy);
-  if (pickedBed) lastTargetBed = pickedBed;
-  player.targetX = Math.max(24, Math.min(WORLD_W - 24, wx));
-  player.targetY = Math.max(24, Math.min(WORLD_H - 24, wy));
-  tapRing = { x: player.targetX, y: player.targetY, t: performance.now() };
-});
-      function touchDist(t1, t2) {
-  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-}
-
-canvas.addEventListener('touchstart', (e) => {
-  if (e.touches.length === 2) {
-    e.preventDefault();
-    pinchStartDist = touchDist(e.touches[0], e.touches[1]);
-    pinchStartZoom = pinchZoom;
-    manualCamera = true;
-  }
-}, { passive: false });
-
-canvas.addEventListener('touchmove', (e) => {
-  if (e.touches.length === 2 && pinchStartDist > 0) {
-    e.preventDefault();
-    const rect = canvas.getBoundingClientRect();
-    const t1 = e.touches[0];
-    const t2 = e.touches[1];
-    const cx = ((t1.clientX + t2.clientX) / 2) - rect.left;
-    const cy = ((t1.clientY + t2.clientY) / 2) - rect.top;
-
-    const prevZoom = zoom;
-    const wx = camX + cx / prevZoom;
-    const wy = camY + cy / prevZoom;
-
-    const ratio = touchDist(t1, t2) / pinchStartDist;
-    pinchZoom = Math.max(1, Math.min(3.5, pinchStartZoom * ratio));
-
-    const minZoom = getMinZoom();
-    zoom = Math.max(minZoom, Math.min(2.2, minZoom * pinchZoom));
-
-    const vw = window.innerWidth / zoom;
-    const vh = window.innerHeight / zoom;
-    camX = Math.max(0, Math.min(Math.max(0, WORLD_W - vw), wx - cx / zoom));
-    camY = Math.max(0, Math.min(Math.max(0, WORLD_H - vh), wy - cy / zoom));
-  }
-}, { passive: false });
-
-function handleTouchEnd(e) {
-  if (e.touches.length < 2) {
-    pinchStartDist = 0;
-    const minZoom = getMinZoom();
-    if (zoom <= minZoom + 0.01) {
-      pinchZoom = 1;
-      zoom = minZoom;
+    function updateCamera() {
       const vw = window.innerWidth / zoom;
       const vh = window.innerHeight / zoom;
-      camX = (WORLD_W - vw) / 2;
-      camY = (WORLD_H - vh) / 2;
-      manualCamera = false;
+      if (WORLD_W <= vw) camX = (WORLD_W - vw) / 2;
+      else camX = Math.max(0, Math.min(WORLD_W - vw, player.x - vw / 2));
+
+      if (WORLD_H <= vh) camY = (WORLD_H - vh) / 2;
+      else camY = Math.max(0, Math.min(WORLD_H - vh, player.y - vh / 2));
     }
-  }
-}
-      const showFishAsset = (mode, fishIndex = 0) => {
-  if (!window._fishHud) {
-    const wrap = document.createElement('div');
-    wrap.id = 'fishHud';
-    wrap.style.cssText = 'position:fixed;left:50%;bottom:168px;transform:translateX(-50%);z-index:25;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:4px;';
-    wrap.innerHTML = '<img id="fishRodImg" style="width:72px;height:72px;object-fit:contain;display:none;"><div id="fishSheetBox" style="width:64px;height:64px;background-repeat:no-repeat;display:none;"></div>';
-    document.body.appendChild(wrap);
-    window._fishHud = wrap;
-  }
-  const base = (typeof ASSET_BASE === 'string') ? ASSET_BASE : './assets/';
-  const rodEl = document.getElementById('fishRodImg');
-  const boxEl = document.getElementById('fishSheetBox');
-  rodEl.style.display = 'none';
-  boxEl.style.display = 'none';
-  if (mode === 'cast') {
-    rodEl.src = base + FISHING_ASSETS.rod;
-    rodEl.style.display = 'block';
-  } else if (mode === 'catch') {
-    const col = fishIndex % 4;
-    boxEl.style.backgroundImage = `url("${base + FISHING_ASSETS.fish}")`;
-    boxEl.style.backgroundSize = '256px 64px';
-    boxEl.style.backgroundPosition = `-${col * 64}px 0px`;
-    boxEl.style.display = 'block';
-  }
-  clearTimeout(window._fishHudTimer);
-  window._fishHudTimer = setTimeout(() => {
-    rodEl.style.display = 'none';
-    boxEl.style.display = 'none';
-  }, mode === 'catch' ? 2000 : 3500);
-};
-      const fishTiming = { active: false, pos: 0, dir: 1, timer: null, targetMin: 38, targetMax: 62 };
 
-function closeFishTiming() {
-  fishTiming.active = false;
-  clearInterval(fishTiming.timer);
-  fishTiming.timer = null;
-  const el = document.getElementById('fishBarHud');
-  if (el) el.remove();
-}
-
-function openFishTiming(onResult) {
-  closeFishTiming();
-  fishTiming.active = true;
-  fishTiming.pos = 0;
-  fishTiming.dir = 1;
-
-  const box = document.createElement('div');
-  box.id = 'fishBarHud';
-  box.style.cssText = 'position:fixed;left:50%;bottom:136px;transform:translateX(-50%);width:240px;height:28px;background:#0f172a;border:2px solid #e2e8f0;border-radius:999px;z-index:40;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.45);';
-  box.innerHTML =
-    '<div style="position:absolute;left:38%;width:24%;top:0;bottom:0;background:rgba(34,197,94,.45);border-left:1px solid #86efac;border-right:1px solid #86efac;"></div>' +
-    '<div id="fishCursor" style="position:absolute;top:0;bottom:0;width:8px;background:#facc15;box-shadow:0 0 8px #facc15;left:0%;"></div>';
-  document.body.appendChild(box);
-
-  fishTiming.timer = setInterval(() => {
-    if (!fishTiming.active) return;
-    fishTiming.pos += fishTiming.dir * 4.5;
-    if (fishTiming.pos >= 96) { fishTiming.pos = 96; fishTiming.dir = -1; }
-    if (fishTiming.pos <= 0)  { fishTiming.pos = 0;  fishTiming.dir = 1; }
-    const cur = document.getElementById('fishCursor');
-    if (cur) cur.style.left = fishTiming.pos + '%';
-  }, 30);
-
-  box.onclick = () => {
-    const hit = fishTiming.pos >= fishTiming.targetMin && fishTiming.pos <= fishTiming.targetMax;
-    closeFishTiming();
-    onResult(hit);
-  };
-}
-
-canvas.addEventListener('touchend', handleTouchEnd, { passive: false });
-canvas.addEventListener('touchcancel', handleTouchEnd, { passive: false });
-      
-document.getElementById('btnAction').addEventListener('click', () => {
-  const FISHING_SPOTS = [
-  { x: 920, y: 575, r: 55 }, // hulu sungai kanan atas
-  { x: 865, y: 615, r: 55 }, // belokan atas
-  { x: 815, y: 675, r: 60 }, // dekat jembatan
-  { x: 775, y: 745, r: 65 }, // aliran turun
-  { x: 705, y: 795, r: 75 }, // pintu masuk danau
-  { x: 595, y: 805, r: 95 }, // danau sisi kanan-tengah
-  { x: 495, y: 805, r: 95 }, // danau tengah-bawah
-  { x: 425, y: 785, r: 75 }, // danau sisi kiri
-];
-const nearWater = FISHING_SPOTS.some(s => Math.hypot(player.x - s.x, player.y - s.y) <= s.r);
-
-if (window._fishT) {
-  if (!nearWater) {
-    window._fishT = 0;
-    closeFishTiming();
-    showFishAsset('hide');
-    return showToast('Kail batal, keluar dari zona mancing');
-  }
-  if (performance.now() - window._fishT >= 3500) {
-  window._fishT = 0;
-  if (fishTiming.active) {
-    const hit = fishTiming.pos >= fishTiming.targetMin && fishTiming.pos <= fishTiming.targetMax;
-    closeFishTiming();
-    if (!hit) {
-      showFishAsset('hide');
-      return showToast('Meleset! Ikan keburu lepas');
+    function screenToWorld(cx, cy) {
+      return { x: cx / zoom + camX, y: cy / zoom + camY };
     }
-    const f = (+localStorage.getItem('dsku_fish') || 0) + 1;
-    localStorage.setItem('dsku_fish', String(f));
-    coins += 25;
-    localStorage.setItem('dsku_coins', String(coins));
-    showFishAsset('catch', f - 1);
-    return showToast('Dapat ikan! Total: ' + f + ' (+25 koin)');
-  }
-  openFishTiming((hit) => {
-    if (!hit) {
-      showFishAsset('hide');
-      return showToast('Meleset! Ikan keburu lepas');
+
+    function isInRect(x, y, r, pad = 0) {
+      return x >= r.x - pad && x <= r.x + r.w + pad && y >= r.y - pad && y <= r.y + r.h + pad;
     }
-    const f = (+localStorage.getItem('dsku_fish') || 0) + 1;
-    localStorage.setItem('dsku_fish', String(f));
-    coins += 25;
-    localStorage.setItem('dsku_coins', String(coins));
-    showFishAsset('catch', f - 1);
-    return showToast('Dapat ikan! Total: ' + f + ' (+25 koin)');
-  });
-  return showToast('Tap Aksi atau bar saat garis kuning di zona hijau!');
-  }
-  return showToast('Tunggu ikan menyambar...');
-}
 
-if (nearWater) {
-  showFishAsset('cast');
-  window._fishT = performance.now();
-  return showToast('Kail dilempar... tunggu 3,5 dtk');
-}
-  if (lastTargetBed) {
-    doActionAt(lastTargetBed.actionX * WORLD_W, lastTargetBed.actionY * WORLD_H);
-  } else {
-    doActionAt(player.x, player.y);
-  }
-});
-      const CROP_LABELS = { jagung: 'Jagung', padi: 'Padi', wortel: 'Wortel', lobak: 'Lobak', tomat: 'Tomat' };
-let selectedCrop = CROP_KEYS[0] || 'jagung';
-let btnCrop = document.getElementById('btnCrop');
-if (!btnCrop) {
-  btnCrop = document.createElement('button');
-  btnCrop.id = 'btnCrop';
-  btnCrop.type = 'button';
-  btnCrop.style.cssText = 'position:fixed;right:12px;bottom:108px;z-index:30;padding:8px 12px;border-radius:10px;';
-  document.body.appendChild(btnCrop);
-}
-function refreshCropBtn() {
-  btnCrop.textContent = 'Bibit: ' + (CROP_LABELS[selectedCrop] || selectedCrop);
-}
-btnCrop.addEventListener('click', () => {
-  const i = CROP_KEYS.indexOf(selectedCrop);
-  selectedCrop = CROP_KEYS[(i + 1) % CROP_KEYS.length] || 'jagung';
-  refreshCropBtn();
-  showToast('Bibit: ' + (CROP_LABELS[selectedCrop] || selectedCrop));
-});
-refreshCropBtn();
+    function isNearDock(x, y) {
+      return isInRect(x, y, DOCK, 36);
+    }
 
-      document.getElementById('btnClaim').addEventListener('click', () => {
-        if (localStorage.getItem('dsku_bonus') === '1') {
-          showToast('Bonus sudah diklaim');
+    function isNearBuilding(x, y, b, pad = 42) {
+      return isInRect(x, y, b, pad);
+    }
+
+    function getNearestBed(x, y, maxDist = 70) {
+      let best = null;
+      let bestD = maxDist;
+      for (const b of FARM_BEDS) {
+        const d = Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2));
+        if (d < bestD) {
+          bestD = d;
+          best = b;
+        }
+      }
+      return best;
+    }
+
+    function isPlotReady(plot) {
+      const crop = CROPS[plot.crop];
+      if (!crop) return false;
+      const needed = crop.time * getGrowSpeedMult();
+      return (Date.now() - plot.plantedAt) / 1000 >= needed;
+    }
+
+    function handleBedAction(bed) {
+      const plot = state.plots[bed.id];
+      if (!plot) {
+        const crop = CROPS[state.selectedSeed];
+        if (state.coins < crop.cost) {
+          Sound.error();
+          showToast(`Koin kurang! Butuh ${crop.cost} koin.`);
           return;
         }
-        coins += 500;
-        localStorage.setItem('dsku_bonus', '1');
-        localStorage.setItem('dsku_coins', String(coins));
-        showToast('Bonus +500 $DSKU');
-      });
+        state.coins -= crop.cost;
+        state.plots[bed.id] = { crop: state.selectedSeed, plantedAt: Date.now() };
+        Sound.plant();
+        saveState();
+        showToast(`Menanam ${crop.icon} ${crop.name} di ${bed.id}`);
+      } else if (isPlotReady(plot)) {
+        const crop = CROPS[plot.crop];
+        delete state.plots[bed.id];
+        state.invCrops[plot.crop] = (state.invCrops[plot.crop] || 0) + 1;
+        state.quest.harvestDone += 1;
+        Sound.harvest();
+        saveState();
+        showToast(`Panen ${crop.icon} ${crop.name}! Masuk ke tas.`);
+      } else {
+        const crop = CROPS[plot.crop];
+        const needed = crop.time * getGrowSpeedMult();
+        const left = Math.max(1, Math.ceil(needed - (Date.now() - plot.plantedAt) / 1000));
+        showToast(`${crop.name} siap panen dalam ${left} detik`);
+      }
+      updateHUD();
+    }
 
-      const setMode = (nextMode, activeId) => {
-        mode = nextMode;
-        document.getElementById('toolFarm').classList.toggle('active', activeId === 'toolFarm');
-        document.getElementById('toolInspect').classList.toggle('active', activeId === 'toolInspect');
-      };
-      document.getElementById('toolFarm').addEventListener('click', () => setMode('farm', 'toolFarm'));
-      document.getElementById('toolInspect').addEventListener('click', () => setMode('inspect', 'toolInspect'));
+    function rollFish() {
+      // Semakin tinggi level pancing, peluang ikan langka makin besar
+      const r = Math.random();
+      const bonus = (state.rodLevel - 1) * 0.06;
+      if (r < 0.08 + bonus * 0.8) return FISH_TYPES.arwana;
+      if (r < 0.36 + bonus * 1.4) return FISH_TYPES.gurame;
+      return FISH_TYPES.lele;
+    }
 
-      const modal = document.getElementById('auditModal');
-      const btnSpriteMode = document.getElementById('btnSpriteMode');
-      const btnBgMode = document.getElementById('btnBgMode');
+    function triggerFishing() {
+      if (fishing.state === 'idle') {
+        if (!isNearDock(player.x, player.y)) {
+          showToast('Jalan ke dermaga kayu untuk memancing!');
+          return;
+        }
+        fishing.state = 'waiting';
+        fishing.timer = 2.0 + Math.random() * 2.4;
+        fishing.bobberX = DOCK.x + DOCK.w + 26 + Math.random() * 38;
+        fishing.bobberY = DOCK.y + 12 + Math.random() * (DOCK.h - 24);
+        Sound.splash();
+        showToast('Kail dilempar... tunggu tanda (!) lalu tarik!');
+      } else if (fishing.state === 'waiting') {
+        fishing.state = 'idle';
+        Sound.error();
+        showToast('Terlalu cepat! Tunggu sampai muncul tanda (!).');
+      } else if (fishing.state === 'bite') {
+        fishing.state = 'idle';
+        const fish = rollFish();
+        state.invFish[fish.id] = (state.invFish[fish.id] || 0) + 1;
+        state.quest.fishDone += 1;
+        Sound.harvest();
+        saveState();
+        showToast(`Dapat ${fish.icon} ${fish.name}! Masuk ke tas.`);
+      }
+      updateHUD();
+    }
 
-      btnSpriteMode.addEventListener('click', () => {
-        spriteMode = spriteMode === 'grid3x4' ? 'full' : 'grid3x4';
-        btnSpriteMode.textContent = spriteMode === 'grid3x4' ? 'Sprite: 3x4' : 'Sprite: Utuh';
-      });
-      btnBgMode.addEventListener('click', () => {
-        cleanBg = !cleanBg;
-        btnBgMode.textContent = cleanBg ? 'BG: Clean' : 'BG: Raw';
-      });
+    btnAction.addEventListener('click', () => {
+      if (fishing.state !== 'idle') {
+        triggerFishing();
+        return;
+      }
+      if (isNearDock(player.x, player.y)) {
+        triggerFishing();
+        return;
+      }
+      const bed = getNearestBed(player.x, player.y, 70);
+      if (bed) {
+        handleBedAction(bed);
+        return;
+      }
+      if (isNearBuilding(player.x, player.y, MARKET, 78)) {
+        openMarketModal();
+        return;
+      }
+      if (isNearBuilding(player.x, player.y, WORKSHOP, 78)) {
+        openUpgradeModal();
+        return;
+      }
+      showToast('Ketuk petak ladang, dermaga, pasar, atau bengkel!');
+    });
 
-      document.getElementById('btnAudit').addEventListener('click', () => {
-        const entries = [...statusMap.entries()];
-        const okCount = entries.filter(([, v]) => v.ok).length;
-        document.getElementById('auditSummary').textContent = `Aset OK: ${okCount}/${entries.length}`;
-        document.getElementById('auditGrid').innerHTML = entries.map(([name, s]) => `
-          <div class="audit-item">
-            <div><strong>${name}</strong></div>
-            <div class="${s.ok ? 'ok' : 'fail'}">${s.ok ? `OK (${s.w}x${s.h})` : `FAIL (${s.reason})`}</div>
-          </div>
-        `).join('');
-        modal.classList.add('open');
-      });
-      document.getElementById('btnCloseAudit').addEventListener('click', () => modal.classList.remove('open'));
+    function handleTap(clientX, clientY) {
+      const w = screenToWorld(clientX, clientY);
+      const wx = Math.max(78, Math.min(WORLD_W - 78, w.x));
+      const wy = Math.max(105, Math.min(WORLD_H - 95, w.y));
 
-      loadAssets().then(() => {
-        const okCount = [...statusMap.values()].filter((v) => v.ok).length;
-        document.getElementById('hudAsset').textContent = `Aset: ${okCount}/${ALL_FILES.length}`;
-        requestAnimationFrame(loop);
-      });
+      // Jika sedang memancing dan user mengetuk area sungai/dermaga -> tarik kail
+      if (fishing.state !== 'idle' && (isInRect(wx, wy, RIVER, 20) || isInRect(wx, wy, DOCK, 20))) {
+        triggerFishing();
+        return;
+      }
+
+      // Tap Pasar Desa
+      if (isInRect(wx, wy, MARKET, 10)) {
+        player.targetX = MARKET.interactX;
+        player.targetY = MARKET.interactY;
+        tapRing = { x: MARKET.interactX, y: MARKET.interactY, t: performance.now() };
+        if (isNearBuilding(player.x, player.y, MARKET, 95)) openMarketModal();
+        else showToast('Menuju Pasar Desa (Bu Sari)...');
+        return;
+      }
+
+      // Tap Bengkel Upgrade
+      if (isInRect(wx, wy, WORKSHOP, 10)) {
+        player.targetX = WORKSHOP.interactX;
+        player.targetY = WORKSHOP.interactY;
+        tapRing = { x: WORKSHOP.interactX, y: WORKSHOP.interactY, t: performance.now() };
+        if (isNearBuilding(player.x, player.y, WORKSHOP, 95)) openUpgradeModal();
+        else showToast('Menuju Bengkel Upgrade (Pak Budi)...');
+        return;
+      }
+
+      // Tap Petak Ladang
+      const hitBed = FARM_BEDS.find(b => isInRect(wx, wy, b, 6));
+      if (hitBed) {
+        player.targetX = hitBed.x + hitBed.w / 2;
+        player.targetY = hitBed.y + hitBed.h + 10;
+        tapRing = { x: wx, y: wy, t: performance.now() };
+        handleBedAction(hitBed);
+        return;
+      }
+
+      // Tap Sungai / Dermaga
+      if (isInRect(wx, wy, DOCK, 16) || isInRect(wx, wy, RIVER, 0)) {
+        if (isNearDock(player.x, player.y)) {
+          triggerFishing();
+          return;
+        }
+        player.targetX = DOCK.x + DOCK.w - 22;
+        player.targetY = DOCK.y + DOCK.h / 2;
+        tapRing = { x: player.targetX, y: player.targetY, t: performance.now() };
+        showToast('Menuju dermaga memancing...');
+        return;
+      }
+
+      // Tap-to-move biasa
+      if (fishing.state !== 'idle') fishing.state = 'idle';
+      player.targetX = Math.min(RIVER.x - 16, wx);
+      player.targetY = wy;
+      tapRing = { x: player.targetX, y: player.targetY, t: performance.now() };
+    }
+
+    // Pinch-to-zoom 2 jari & tap layar sentuh
+    let pinchStartDist = 0;
+    let pinchStartZoom = 1;
+    let isPinching = false;
+
+    canvas.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 2) {
+        isPinching = true;
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartZoom = pinchZoom;
+      } else {
+        isPinching = false;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchmove', (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        applyZoom(pinchStartZoom * (dist / pinchStartDist));
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('touchend', (e) => {
+      if (e.touches.length === 0 && !isPinching && e.changedTouches.length === 1) {
+        handleTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+      }
+      if (e.touches.length < 2) {
+        pinchStartDist = 0;
+        isPinching = false;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0) handleTap(e.clientX, e.clientY);
+    });
+
+    /* ==================== CACHE PULAU PIXEL-ART ==================== */
+    const islandCanvas = document.createElement('canvas');
+    islandCanvas.width = WORLD_W;
+    islandCanvas.height = WORLD_H;
+    (function buildIsland() {
+      const g = islandCanvas.getContext('2d');
+
+      // Laut luar
+      g.fillStyle = '#0369a1';
+      g.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Ombak tepi
+      g.fillStyle = '#0ea5e9';
+      g.beginPath();
+      g.roundRect(26, 26, WORLD_W - 52, WORLD_H - 52, 68);
+      g.fill();
+
+      // Pasir pantai
+      g.fillStyle = '#fde68a';
+      g.beginPath();
+      g.roundRect(46, 46, WORLD_W - 92, WORLD_H - 92, 58);
+      g.fill();
+
+      // Daratan hijau utama
+      g.fillStyle = '#4ade80';
+      g.beginPath();
+      g.roundRect(66, 66, WORLD_W - 132, WORLD_H - 132, 46);
+      g.fill();
+
+      // Tekstur rumput pixel-art
+      for (let i = 0; i < 360; i++) {
+        const rx = 82 + ((i * 79) % (WORLD_W - 164));
+        const ry = 82 + ((i * 137) % (WORLD_H - 164));
+        g.fillStyle = i % 2 === 0 ? '#22c55e' : '#86efac';
+        g.fillRect(rx, ry, 6, 4);
+      }
+
+      // Jalan setapak tanah desa
+      g.fillStyle = '#d6b485';
+      g.fillRect(140, 278, 460, 42); // horizontal depan bangunan
+      g.fillRect(320, 278, 42, 108); // hubung ke ladang
+      g.fillRect(548, 278, 42, 232); // jalan menuju dermaga
+      g.fillRect(548, 476, 56, 36);  // akses ke dermaga kayu
+
+      // Tepian tanah sungai
+      g.fillStyle = '#d97706';
+      g.fillRect(RIVER.x - 10, RIVER.y - 8, RIVER.w + 18, RIVER.h + 16);
+
+      // Bunga dekoratif
+      for (const f of FLOWERS) {
+        g.fillStyle = '#15803d';
+        g.fillRect(f.x - 1, f.y + 2, 3, 4);
+        g.fillStyle = f.color;
+        g.fillRect(f.x - 3, f.y - 2, 6, 5);
+        g.fillStyle = '#fde047';
+        g.fillRect(f.x - 1, f.y - 1, 2, 2);
+      }
     })();
+
+    /* ==================== FUNGSI GAMBAR PIXEL-ART ==================== */
+    function drawRiver(now) {
+      // Badan air sungai
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(RIVER.x, RIVER.y, RIVER.w, RIVER.h);
+
+      // Gradasi dalam sungai
+      ctx.fillStyle = '#0369a1';
+      ctx.fillRect(RIVER.x + 18, RIVER.y + 10, RIVER.w - 36, RIVER.h - 20);
+
+      // Riak air animasi
+      const t = now / 450;
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.45)';
+      for (let i = 0; i < 16; i++) {
+        const rx = RIVER.x + 26 + ((i * 53) % (RIVER.w - 60));
+        const ry = RIVER.y + 20 + ((i * 47 + t * 28) % (RIVER.h - 40));
+        ctx.fillRect(Math.floor(rx), Math.floor(ry), 22, 3);
+      }
+
+      // Dermaga kayu memancing
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(DOCK.x + 4, DOCK.y + 10, DOCK.w, DOCK.h);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(DOCK.x, DOCK.y, DOCK.w, DOCK.h);
+      ctx.fillStyle = '#92400e';
+      for (let px = DOCK.x + 4; px < DOCK.x + DOCK.w - 4; px += 12) {
+        ctx.fillRect(px, DOCK.y + 3, 9, DOCK.h - 6);
+      }
+      // Tiang dermaga
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(DOCK.x + 4, DOCK.y - 6, 8, 14);
+      ctx.fillRect(DOCK.x + DOCK.w - 12, DOCK.y - 6, 8, 14);
+      ctx.fillRect(DOCK.x + 4, DOCK.y + DOCK.h - 6, 8, 14);
+      ctx.fillRect(DOCK.x + DOCK.w - 12, DOCK.y + DOCK.h - 6, 8, 14);
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.fillText('Dermaga', DOCK.x + DOCK.w / 2, DOCK.y - 10);
+    }
+
+    function drawBuilding(b, roofColor, wallColor, badgeText) {
+      // Bayangan
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(b.x + 6, b.y + b.h - 8, b.w, 16);
+
+      // Dinding
+      ctx.fillStyle = wallColor;
+      ctx.fillRect(b.x + 8, b.y + 28, b.w - 16, b.h - 28);
+
+      // Pintu
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(b.x + b.w / 2 - 12, b.y + b.h - 32, 24, 32);
+
+      // Jendela
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(b.x + 18, b.y + 44, 18, 16);
+      ctx.fillRect(b.x + b.w - 36, b.y + 44, 18, 16);
+
+      // Atap
+      ctx.fillStyle = roofColor;
+      ctx.beginPath();
+      ctx.moveTo(b.x - 6, b.y + 32);
+      ctx.lineTo(b.x + b.w / 2, b.y - 8);
+      ctx.lineTo(b.x + b.w + 6, b.y + 32);
+      ctx.closePath();
+      ctx.fill();
+
+      // Papan nama
+      ctx.font = 'bold 11px system-ui';
+      const w = ctx.measureText(badgeText).width + 14;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+      ctx.beginPath();
+      ctx.roundRect(b.x + b.w / 2 - w / 2, b.y - 24, w, 18, 6);
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.fillText(badgeText, b.x + b.w / 2, b.y - 11);
+
+      // NPC pemilik di depan bangunan
+      const nx = b.x + b.w / 2 + 30;
+      const ny = b.y + b.h + 12;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(nx, ny + 4, 8, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = roofColor;
+      ctx.fillRect(nx - 6, ny - 14, 12, 14);
+      ctx.fillStyle = '#f1c27d';
+      ctx.fillRect(nx - 5, ny - 24, 10, 10);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(nx - 6, ny - 26, 12, 4);
+    }
+
+    function drawTree(t) {
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.beginPath();
+      ctx.ellipse(t.x, t.y + 6, 16, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(t.x - 5, t.y - 16, 10, 22);
+      ctx.fillStyle = '#15803d';
+      ctx.fillRect(t.x - 20, t.y - 36, 40, 22);
+      ctx.fillStyle = '#16a34a';
+      ctx.fillRect(t.x - 15, t.y - 46, 30, 18);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(t.x - 9, t.y - 52, 18, 10);
+    }
+
+    function drawFarmBeds() {
+      const nowMs = Date.now();
+      for (const bed of FARM_BEDS) {
+        const plot = state.plots[bed.id];
+        ctx.fillStyle = '#7c4a21';
+        ctx.beginPath();
+        ctx.roundRect(bed.x, bed.y, bed.w, bed.h, 7);
+        ctx.fill();
+        ctx.strokeStyle = plot ? '#facc15' : '#4a2c11';
+        ctx.lineWidth = plot ? 2 : 1.5;
+        ctx.stroke();
+
+        // Garis alur tanah
+        ctx.fillStyle = '#5c3415';
+        ctx.fillRect(bed.x + 7, bed.y + 13, bed.w - 14, 6);
+        ctx.fillRect(bed.x + 7, bed.y + 28, bed.w - 14, 6);
+        ctx.fillRect(bed.x + 7, bed.y + 43, bed.w - 14, 6);
+
+        if (plot) {
+          const crop = CROPS[plot.crop];
+          const needed = crop.time * getGrowSpeedMult();
+          const elapsed = (nowMs - plot.plantedAt) / 1000;
+          const pct = Math.min(1, elapsed / needed);
+          const ready = pct >= 1;
+
+          // 6 tanaman per petak
+          const cols = 3, rows = 2;
+          const cw = (bed.w - 12) / cols;
+          const ch = (bed.h - 12) / rows;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const px = bed.x + 6 + c * cw + cw / 2;
+              const py = bed.y + 10 + r * ch + ch / 2;
+              ctx.fillStyle = crop.leaf;
+              if (pct < 0.5) {
+                ctx.fillRect(px - 2, py - 4, 4, 6);
+              } else {
+                ctx.fillRect(px - 4, py - 8, 8, 10);
+                if (ready) {
+                  ctx.fillStyle = crop.color;
+                  ctx.fillRect(px - 4, py - 12, 8, 7);
+                }
+              }
+            }
+          }
+
+          // Badge timer / PANEN
+          const label = ready ? 'PANEN!' : `${Math.max(1, Math.ceil(needed - elapsed))}d`;
+          ctx.fillStyle = ready ? '#16a34a' : 'rgba(15, 23, 42, 0.86)';
+          ctx.beginPath();
+          ctx.roundRect(bed.x + bed.w / 2 - 23, bed.y - 12, 46, 15, 5);
+          ctx.fill();
+          ctx.fillStyle = ready ? '#fef08a' : '#f8fafc';
+          ctx.font = 'bold 9px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, bed.x + bed.w / 2, bed.y - 1.5);
+        }
+      }
+    }
+
+    function drawPlayer(now) {
+      const x = Math.floor(player.x);
+      const y = Math.floor(player.y);
+      const bob = player.moving ? Math.sin(player.anim * 14) * 2.5 : 0;
+      const step = player.moving ? Math.sin(player.anim * 14) * 4 : 0;
+
+      // Bayangan
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6, 12, 5.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Kaki
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x - 6, y - 5 + step, 5, 11);
+      ctx.fillRect(x + 1, y - 5 - step, 5, 11);
+
+      // Jubah & baju Ksatria Ladang
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(x - 9, y - 22 + bob, 18, 18);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(x - 9, y - 10 + bob, 18, 3);
+
+      // Kepala
+      ctx.fillStyle = '#f1c27d';
+      ctx.fillRect(x - 7, y - 34 + bob, 14, 12);
+
+      // Topi/Helm Ksatria
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(x - 8, y - 38 + bob, 16, 6);
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(x - 2, y - 43 + bob, 4, 6);
+
+      // Tali pancing & pelampung saat memancing
+      if (fishing.state !== 'idle') {
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x + 10, y - 16 + bob);
+        ctx.lineTo(fishing.bobberX, fishing.bobberY);
+        ctx.stroke();
+
+        // Riak di sekitar pelampung
+        const rippleR = 6 + ((now / 120) % 10);
+        ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(fishing.bobberX, fishing.bobberY, rippleR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Pelampung
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(fishing.bobberX, fishing.bobberY, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(fishing.bobberX, fishing.bobberY - 2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (fishing.state === 'bite') {
+          ctx.fillStyle = '#facc15';
+          ctx.font = 'bold 22px system-ui';
+          ctx.textAlign = 'center';
+          ctx.fillText('!', fishing.bobberX, fishing.bobberY - 14 + Math.sin(now / 60) * 3);
+        }
+      }
+    }
+
+    function drawFireflies(now) {
+      if (state.dayTime < 0.78) return;
+      const alpha = Math.min(1, (state.dayTime - 0.78) / 0.14);
+      for (const f of FIREFLIES) {
+        const fx = f.x + Math.sin(now / 900 * f.speed + f.phase) * 18;
+        const fy = f.y + Math.cos(now / 1100 * f.speed + f.phase) * 14;
+        const glow = 0.4 + 0.6 * Math.abs(Math.sin(now / 450 + f.phase));
+        ctx.fillStyle = `rgba(254, 240, 138, ${alpha * glow})`;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    /* ==================== GAME LOOP ==================== */
+    let lastTime = performance.now();
+    let hudTimer = 0;
+
+    function update(dt) {
+      // Siklus waktu dinamis (1 hari penuh = ~100 detik)
+      state.dayTime += dt / 100;
+      if (state.dayTime >= 1) {
+        state.dayTime -= 1;
+        state.day += 1;
+        // Reset misi harian otomatis setiap pagi baru
+        state.quest = {
+          day: state.day,
+          harvestDone: 0,
+          harvestTarget: 3,
+          harvestClaimed: false,
+          fishDone: 0,
+          fishTarget: 2,
+          fishClaimed: false
+        };
+        saveState();
+        showToast(`Hari ${state.day} dimulai! Misi harian baru tersedia.`);
+      }
+
+      // Gerak pemain tap-to-move
+      player.moving = false;
+      if (player.targetX !== null && player.targetY !== null) {
+        const dx = player.targetX - player.x;
+        const dy = player.targetY - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 4) {
+          player.x = player.targetX;
+          player.y = player.targetY;
+          player.targetX = null;
+          player.targetY = null;
+        } else {
+          player.moving = true;
+          const step = Math.min(dist, player.speed * dt);
+          player.x += (dx / dist) * step;
+          player.y += (dy / dist) * step;
+          player.anim += dt;
+        }
+      }
+
+      // Timer memancing
+      if (fishing.state === 'waiting') {
+        fishing.timer -= dt;
+        if (fishing.timer <= 0) {
+          fishing.state = 'bite';
+          fishing.timer = 2.6;
+          Sound.bite();
+          showToast('❗ Ada ikan! Ketuk TARIK atau air sekarang!');
+          updateHUD();
+        }
+      } else if (fishing.state === 'bite') {
+        fishing.timer -= dt;
+        if (fishing.timer <= 0) {
+          fishing.state = 'idle';
+          showToast('Yah, ikannya lepas. Lempar kail lagi!');
+          updateHUD();
+        }
+      }
+
+      hudTimer += dt;
+      if (hudTimer >= 0.4) {
+        hudTimer = 0;
+        updateHUD();
+      }
+    }
+
+    function render(now) {
+      updateCamera();
+      ctx.fillStyle = '#082f49';
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+
+      ctx.save();
+      ctx.scale(zoom, zoom);
+      ctx.translate(-Math.floor(camX), -Math.floor(camY));
+
+      ctx.drawImage(islandCanvas, 0, 0);
+      drawRiver(now);
+      drawFarmBeds();
+
+      // Urutkan entitas berdasarkan sumbu Y
+      const entities = [
+        { y: MARKET.y + MARKET.h, draw: () => drawBuilding(MARKET, '#e11d48', '#fef3c7', 'Pasar Desa') },
+        { y: WORKSHOP.y + WORKSHOP.h, draw: () => drawBuilding(WORKSHOP, '#0284c7', '#e0f2fe', 'Bengkel Upgrade') },
+        { y: player.y, draw: () => drawPlayer(now) },
+        ...TREES.map(t => ({ y: t.y, draw: () => drawTree(t) }))
+      ];
+      entities.sort((a, b) => a.y - b.y);
+      for (const e of entities) e.draw();
+
+      // Efek tap ring
+      if (tapRing && now - tapRing.t < 550) {
+        const p = (now - tapRing.t) / 550;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${1 - p})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(tapRing.x, tapRing.y, 10 + p * 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      drawFireflies(now);
+      ctx.restore();
+
+      // Overlay pencahayaan Pagi -> Siang -> Sore -> Malam
+      const phase = getPhaseInfo(state.dayTime);
+      ctx.fillStyle = phase.tint;
+      ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      render(now);
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = function () {
+      renderSeedBar();
+      updateHUD();
+      showToast('Selamat datang di Ksatria Ladang & Sungai!');
+      requestAnimationFrame(loop);
+    };
+  })();
   </script>
 </body>
 </html>
