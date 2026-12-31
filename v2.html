@@ -908,6 +908,32 @@ if (btnAutoYasin) {
     }
   });
 }
+      function updateAutoYasin(dt) {
+  if (!autoYasinEnabled) return;
+  autoYasinTimer += dt;
+  if (autoYasinTimer < 1.6) return;
+  autoYasinTimer = 0;
+
+  if (typeof plots !== 'undefined' && plots instanceof Map && typeof player !== 'undefined') {
+    for (const [key, plot] of plots.entries()) {
+      if (!plot) continue;
+      if (plot.state === 'ready' || plot.state === 'ripe') {
+        lastTargetBed = key;
+        document.getElementById('btnAction')?.click();
+        return;
+      }
+    }
+    for (const [key, plot] of plots.entries()) {
+      if (!plot || plot.state === 'empty' || !plot.state) {
+        lastTargetBed = key;
+        document.getElementById('btnAction')?.click();
+        return;
+      }
+    }
+  }
+
+  document.getElementById('btnAction')?.click();
+      }
 
 canvas.addEventListener('touchmove', (e) => {
   if (e.touches.length === 2 && pinchStartDist > 0) {
