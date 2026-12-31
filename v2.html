@@ -1624,15 +1624,11 @@
   } else {
     ctx.drawImage(islandCanvas, 0, 0);
       }
-      drawRiver(now);
       drawFarmBeds();
 
       // Urutkan entitas berdasarkan sumbu Y
       const entities = [
-        { y: MARKET.y + MARKET.h, draw: () => drawBuilding(MARKET, '#e11d48', '#fef3c7', 'Pasar Desa') },
-        { y: WORKSHOP.y + WORKSHOP.h, draw: () => drawBuilding(WORKSHOP, '#0284c7', '#e0f2fe', 'Bengkel Upgrade') },
         { y: player.y, draw: () => drawPlayer(now) },
-        ...TREES.map(t => ({ y: t.y, draw: () => drawTree(t) }))
       ];
       entities.sort((a, b) => a.y - b.y);
       for (const e of entities) e.draw();
