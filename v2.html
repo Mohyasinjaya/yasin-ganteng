@@ -638,7 +638,12 @@ const nwx = wx + (dx / dist) * move;
 const nwy = wy + (dy / dist) * move;
 const isAnimal = ['Singa', 'Sapi', 'Kambing', 'Kucing', 'Ayam'].includes(v.name);
 
-if (isAnimal || !isNpcBlocked(nwx, nwy, NPC_BLOCK_RECTS)) {
+const inWater = isNpcWater(nwx, nwy);
+const inRect = !isAnimal && NPC_BLOCK_RECTS.some(b =>
+  nwx >= b.x && nwx <= b.x + b.w && nwy >= b.y && nwy <= b.y + b.h
+);
+
+if (!inWater && !inRect) {
   v.x = nwx / WORLD_W;
   v.y = nwy / WORLD_H;
 } else {
@@ -647,6 +652,7 @@ if (isAnimal || !isNpcBlocked(nwx, nwy, NPC_BLOCK_RECTS)) {
   v.ty = next[1];
   v.pause = 0.8 + Math.random() * 1.2;
   v.moving = false;
+}
     }
   }
 }
@@ -968,30 +974,39 @@ function openFishTiming(onResult) {
   };
 }
       const NPC_BLOCK_RECTS = [
-  // Sesuaikan x, y, w, h dengan ukuran WORLD_W / WORLD_H di v2.html
-  { x: 420, y: 310, w: 180, h: 120 }, // rumah utama
-  { x: 120, y: 340, w: 260, h: 160 }, // blok sawah kiri atas
-  { x: 120, y: 540, w: 260, h: 170 }, // blok sawah kiri bawah
-  { x: 640, y: 540, w: 220, h: 160 }  // area pagar/kandang kanan
+  // Rumah utama (perlebar sedikit agar atap & teras tidak tertembus)
+  { x: 465, y: 295, w: 195, h: 145 },
+  // Blok sawah kiri atas & bawah
+  { x: 75,  y: 335, w: 300, h: 185 },
+  { x: 75,  y: 535, w: 300, h: 185 },
+  // Blok sawah tengah
+  { x: 205, y: 445, w: 360, h: 165 },
+  // Blok sawah kanan
+  { x: 675, y: 345, w: 255, h: 250 }
 ];
 
 const NPC_WATER_SPOTS = [
-  { x: 920, y: 575, r: 55 },
-  { x: 865, y: 615, r: 55 },
-  { x: 815, y: 675, r: 60 },
-  { x: 775, y: 745, r: 65 },
+  // Danau tengah & bawah (menutup area Kak Bahri & tepi air)
+  { x: 520, y: 775, r: 95 },
+  { x: 615, y: 790, r: 95 },
+  { x: 425, y: 785, r: 80 },
+  // Sungai & aliran ke kanan
   { x: 705, y: 795, r: 75 },
-  { x: 595, y: 805, r: 95 },
-  { x: 495, y: 805, r: 95 },
-  { x: 425, y: 785, r: 75 }
+  { x: 775, y: 745, r: 65 },
+  { x: 815, y: 675, r: 60 },
+  { x: 865, y: 615, r: 55 },
+  { x: 920, y: 575, r: 55 }
 ];
 
-function isNpcBlocked(x, y, blocks = NPC_BLOCK_RECTS) {
+function isNpcWater(x, y) {
   const spots = (typeof window !== 'undefined' && Array.isArray(window.FISHING_SPOTS))
     ? window.FISHING_SPOTS
     : NPC_WATER_SPOTS;
-  const inWater = spots.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 14);
-  if (inWater) return true;
+  return spots.some(s => Math.hypot(x - s.x, y - s.y) < s.r + 14);
+}
+
+function isNpcBlocked(x, y, blocks = NPC_BLOCK_RECTS) {
+  if (isNpcWater(x, y)) return true;
   return blocks.some(b =>
     x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h
   );
