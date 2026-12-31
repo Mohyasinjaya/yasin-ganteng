@@ -136,6 +136,22 @@
     }
     .ok { color: var(--accent); }
     .fail { color: var(--err); }
+    .actions {
+  position: fixed;
+  right: 12px;
+  bottom: 14px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.actions > * {
+  position: static;
+  margin: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
   </style>
 </head>
 <body>
@@ -152,12 +168,28 @@
       <button id="toolFarm" class="active">Tani</button>
       <button id="toolInspect">Cek</button>
       <button id="btnAudit">Log</button>
+      <button id="btnBag" type="button">Tas</button>
     </div>
   </div>
 
   <div class="actions">
-    <button id="btnAction">Aksi</button>
-    <button id="btnClaim">Bonus $DSKU</button>
+      <div class="action-row">
+        <button id="btnAction" type="button">Aksi</button>
+        <button id="btnClaim" type="button">Bonus $DSKU</button>
+      </div>
+      <a id="btnOpenClaim" href="./claim.html" style="display:inline-flex;align-items:center;justify-content:center;padding:...">Klaim $DSKU</a>
+  </div>
+  <div id="bagModal" style="display:none;position:fixed;inset:auto 12px 110px 12px;z-index:40;background:#0f2230;color:#eef6fb;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:12px;max-width:360px;margin-left:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <strong>Tas Yasin</strong>
+    <button id="btnCloseBag" type="button">Tutup</button>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+    <button id="btnAutoYasin" type="button">Auto: OFF</button>
+    <button id="btnBagAction" type="button">Aksi</button>
+  </div>
+  <div id="bagSeedInfo" style="font-size:12px;opacity:.9;">Siap dihubungkan ke Auto Yasin</div>
+  <div id="bagPlayerId" style="font-size:12px;opacity:.85;margin-top:6px;">ID Pemain: -</div> 
   </div>
 
   <div id="auditModal">
@@ -321,8 +353,8 @@ function findBedAtWorld(wx, wy) {
   return { playAll, updateRiver };
 })();
    function drawPlayerTag(ctx, sx, sy, zoom) {
-  const line1 = 'DEVLOPER';
-  const line2 = 'ENGKOK YASIN';
+  const line1 = 'Tak Sogi Ken Andik ilmu';
+  const line2 = 'YASIN';
 
   ctx.save();
   ctx.textAlign = 'center';
@@ -476,6 +508,38 @@ function findBedAtWorld(wx, wy) {
       const plots = new Map();
       let coins = Number(localStorage.getItem('dsku_coins')) || 500;
       let harvestCount = Number(localStorage.getItem('dsku_harvest')) || 0;
+      function getOrCreatePlayerId() {
+  let id = localStorage.getItem('dsku_player_id');
+  if (!id) {
+    const part1 = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const part2 = Date.now().toString(36).slice(-4).toUpperCase();
+    id = `P-${part1}-${part2}`;
+    localStorage.setItem('dsku_player_id', id);
+  }
+  return id;
+}
+
+const playerId = getOrCreatePlayerId();
+      function syncClaimBridge() {
+  const pid = (typeof playerId !== 'undefined' && playerId)
+    ? playerId
+    : (localStorage.getItem('dsku_player_id') || (typeof getOrCreatePlayerId === 'function' ? getOrCreatePlayerId() : '-'));
+  const c = Number(localStorage.getItem('dsku_coins')) || (typeof coins !== 'undefined' ? coins : 0);
+  const h = Number(localStorage.getItem('dsku_harvest')) || (typeof harvestCount !== 'undefined' ? harvestCount : 0);
+
+  const bagPlayerIdEl = document.getElementById('bagPlayerId');
+  if (bagPlayerIdEl) {
+    bagPlayerIdEl.textContent = `ID Pemain: ${pid}`;
+  }
+
+  const claimLinkEl = document.getElementById('btnOpenClaim');
+  if (claimLinkEl) {
+    const q = new URLSearchParams({ playerId: pid, coins: c, harvest: h });
+    claimLinkEl.href = `./claim.html?${q.toString()}`;
+  }
+}
+
+syncClaimBridge();
       let mode = 'farm';
       let spriteMode = 'grid3x4';
       let cleanBg = true;
@@ -775,7 +839,8 @@ ctx.drawImage(
           }
         }
 
-PulauAudio.updateRiver(player.x, player.y);
+if (typeof updateAutoYasin === 'function') updateAutoYasin(dt);
+        PulauAudio.updateRiver(player.x, player.y);
         render(now);
         requestAnimationFrame(loop);
       }
@@ -835,6 +900,34 @@ canvas.addEventListener('pointerdown', (e) => {
       function touchDist(t1, t2) {
   return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
 }
+      const btnBag = document.getElementById('btnBag');
+const bagModal = document.getElementById('bagModal');
+const btnCloseBag = document.getElementById('btnCloseBag');
+const btnBagAction = document.getElementById('btnBagAction');
+const bagSeedInfo = document.getElementById('bagSeedInfo');
+
+if (btnBag && bagModal) {
+  btnBag.addEventListener('click', () => {
+    const open = bagModal.style.display !== 'block';
+    bagModal.style.display = open ? 'block' : 'none';
+    if (open && bagSeedInfo) {
+      const seedText = document.querySelector('[id*="seed"], .seed-badge')?.textContent?.trim();
+      bagSeedInfo.textContent = seedText ? `Bibit aktif: ${seedText}` : 'Mode: Panen > Tanam > Mancing';
+    }
+  });
+}
+
+if (btnCloseBag && bagModal) {
+  btnCloseBag.addEventListener('click', () => {
+    bagModal.style.display = 'none';
+  });
+}
+
+if (btnBagAction) {
+  btnBagAction.addEventListener('click', () => {
+    document.getElementById('btnAction')?.click();
+  });
+}
 
 canvas.addEventListener('touchstart', (e) => {
   if (e.touches.length === 2) {
@@ -844,6 +937,56 @@ canvas.addEventListener('touchstart', (e) => {
     manualCamera = true;
   }
 }, { passive: false });
+      const btnAutoYasin = document.getElementById('btnAutoYasin');
+let autoYasinEnabled = false;
+let autoYasinTimer = 0;
+
+function syncAutoYasinUI() {
+  if (!btnAutoYasin) return;
+  btnAutoYasin.textContent = autoYasinEnabled ? 'Auto: ON' : 'Auto: OFF';
+  btnAutoYasin.classList.toggle('active', autoYasinEnabled);
+}
+
+if (btnAutoYasin) {
+  syncAutoYasinUI();
+  btnAutoYasin.addEventListener('click', () => {
+    autoYasinEnabled = !autoYasinEnabled;
+    autoYasinTimer = 0;
+    syncAutoYasinUI();
+    showToast(autoYasinEnabled ? 'Auto Yasin: ON' : 'Auto Yasin: OFF');
+    if (bagSeedInfo) {
+      bagSeedInfo.textContent = autoYasinEnabled
+        ? 'Status: Auto Yasin aktif (Panen > Tanam > Mancing)'
+        : 'Status: Auto Yasin nonaktif';
+    }
+  });
+}
+      function updateAutoYasin(dt) {
+  if (!autoYasinEnabled) return;
+  autoYasinTimer += dt;
+  if (autoYasinTimer < 1.6) return;
+  autoYasinTimer = 0;
+
+  if (typeof plots !== 'undefined' && plots instanceof Map && typeof player !== 'undefined') {
+    for (const [key, plot] of plots.entries()) {
+      if (!plot) continue;
+      if (plot.state === 'ready' || plot.state === 'ripe') {
+        lastTargetBed = key;
+        document.getElementById('btnAction')?.click();
+        return;
+      }
+    }
+    for (const [key, plot] of plots.entries()) {
+      if (!plot || plot.state === 'empty' || !plot.state) {
+        lastTargetBed = key;
+        document.getElementById('btnAction')?.click();
+        return;
+      }
+    }
+  }
+
+  document.getElementById('btnAction')?.click();
+      }
 
 canvas.addEventListener('touchmove', (e) => {
   if (e.touches.length === 2 && pinchStartDist > 0) {
